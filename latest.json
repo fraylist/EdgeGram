@@ -1,15 +1,15 @@
 {
-  "versionCode": 73159,
-  "versionName": "13.2.2 r15",
-  "changelog": "• Перемешивание цифр PIN на экране блокировки\n• Проверка SHA-256 скачанного APK\n• SHA256SUMS.txt и CERTIFICATES.txt в релизе",
+  "versionCode": 73169,
+  "versionName": "13.2.2 r16",
+  "changelog": "\u2022 \u0421\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u0438\u0435 \u0443\u0434\u0430\u043b\u0451\u043d\u043d\u044b\u0445 \u0447\u0430\u0442\u043e\u0432 \u0438 \u043a\u0430\u043d\u0430\u043b\u043e\u0432 (\u0442\u0443\u043c\u0431\u043b\u0435\u0440 \u0432 \u0418\u0441\u0442\u043e\u0440\u0438\u0438, \u043f\u043e \u0443\u043c\u043e\u043b\u0447\u0430\u043d\u0438\u044e \u0432\u044b\u043a\u043b\u044e\u0447\u0435\u043d)\n\u2022 \u042d\u043a\u0440\u0430\u043d \u00ab\u0421\u043e\u0445\u0440\u0430\u043d\u0451\u043d\u043d\u044b\u0435 \u0447\u0430\u0442\u044b\u00bb \u0441 \u0443\u0434\u0430\u043b\u0435\u043d\u0438\u0435\u043c \u043d\u0430\u0432\u0441\u0435\u0433\u0434\u0430\n\u2022 \u041f\u0430\u0440\u0430\u043b\u043b\u0435\u043b\u044c\u043d\u0430\u044f \u0441\u0431\u043e\u0440\u043a\u0430 \u0432 CI \u0438 \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0430 \u043f\u043e\u0434\u043f\u0438\u0441\u0438 \u043f\u0440\u0438 \u043f\u0443\u0431\u043b\u0438\u043a\u0430\u0446\u0438\u0438",
   "force": false,
   "minVersion": 73120,
   "arm64": {
-    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r15/EdgeGram-13.2.2-r15-arm64.apk",
-    "sha256": "54621d5657359b850e5ea63957d0b21bf8e4fe2da463fe6c4950c7fa66ee9c5a"
+    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r16/EdgeGram-v13.2.2-r16-arm64.apk",
+    "sha256": "cde670b882080db5819395682a58d92b6342f405c0b334bfba901a0c5001c336"
   },
   "universal": {
-    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r15/EdgeGram-13.2.2-r15-universal.apk",
-    "sha256": "a22178a8af99b76697a0353582f6c2b40594de3c5506abd8c886f095c4d4514c"
+    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r16/EdgeGram-v13.2.2-r16-universal.apk",
+    "sha256": "68d4ff3b7662bebb8fcbb8111ffd7cb91ca2d45cedb9b98ad06eda32c5d96a3e"
   }
 }
