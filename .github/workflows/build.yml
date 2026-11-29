@@ -235,3 +235,42 @@ jobs:
             out/*.sha256
             out/CERTIFICATES.txt
           fail_on_unmatched_files: true
+
+      - name: Update OTA manifest
+        run: |
+          set -e
+          CODE=$(grep '^APP_VERSION_CODE=' gradle.properties | cut -d= -f2)
+          VERSION_CODE=$((CODE * 10 + 9))
+          ARM=$(ls out/*-arm64.apk | head -1)
+          UNI=$(ls out/*-universal.apk | head -1)
+          ARM_NAME=$(basename "$ARM")
+          UNI_NAME=$(basename "$UNI")
+          ARM_SHA=$(sha256sum "$ARM" | cut -d' ' -f1)
+          UNI_SHA=$(sha256sum "$UNI" | cut -d' ' -f1)
+          TAG="${GITHUB_REF_NAME}"
+          python3 - "$VERSION_CODE" "$TAG" "$ARM_NAME" "$ARM_SHA" "$UNI_NAME" "$UNI_SHA" <<'PY'
+          import json, pathlib, sys
+          code, tag, arm_name, arm_sha, uni_name, uni_sha = sys.argv[1:7]
+          changelog = pathlib.Path("docs/CHANGELOG.md").read_text(encoding="utf-8").strip()
+          base = "https://github.com/fraylist/EdgeGram/releases/download/" + tag + "/"
+          data = {
+              "versionCode": int(code),
+              "versionName": tag.lstrip("v").replace("-", " "),
+              "changelog": changelog,
+              "force": False,
+              "minVersion": 73120,
+              "arm64": {"url": base + arm_name, "sha256": arm_sha},
+              "universal": {"url": base + uni_name, "sha256": uni_sha},
+          }
+          pathlib.Path("/tmp/latest.json").write_text(
+              json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          print("manifest:", data["versionCode"], data["versionName"])
+          PY
+          git fetch --depth=1 origin main
+          git checkout -B main origin/main
+          cp /tmp/latest.json latest.json
+          git config user.name "edgegram-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add latest.json
+          git commit -m "Manifest: ${TAG} (automated)"
+          git push origin main
