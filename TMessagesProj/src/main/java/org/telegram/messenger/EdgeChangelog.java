@@ -22,6 +22,19 @@ public class EdgeChangelog {
     }
 
     public static final Entry[] ENTRIES = new Entry[]{
+            new Entry(73199, "13.2.2 r19",
+                    new String[]{
+                            "Hide stories applies instantly and now really hides the stories row",
+                            "Setting descriptions wrap instead of being cut off",
+                            "New screen: What's new, plus a popup after updating",
+                            "Update progress bar follows the theme instead of being black"
+                    },
+                    new String[]{
+                            "«Скрывать истории» применяется сразу и теперь действительно убирает ленту",
+                            "Описания в настройках переносятся, а не обрезаются",
+                            "Новый экран «Что нового» и окно после обновления",
+                            "Полоса прогресса обновления в цвет темы, а не чёрная"
+                    }),
             new Entry(73189, "13.2.2 r18",
                     new String[]{
                             "FAQ search bar stays pinned while scrolling",
