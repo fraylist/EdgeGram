@@ -251,7 +251,10 @@ jobs:
           python3 - "$VERSION_CODE" "$TAG" "$ARM_NAME" "$ARM_SHA" "$UNI_NAME" "$UNI_SHA" <<'PY'
           import json, pathlib, sys
           code, tag, arm_name, arm_sha, uni_name, uni_sha = sys.argv[1:7]
-          changelog = pathlib.Path("docs/CHANGELOG.md").read_text(encoding="utf-8").strip()
+          changelog = ""
+          p = pathlib.Path("docs/CHANGELOG.md")
+          if p.exists():
+              changelog = p.read_text(encoding="utf-8").strip()
           base = "https://github.com/fraylist/EdgeGram/releases/download/" + tag + "/"
           data = {
               "versionCode": int(code),
