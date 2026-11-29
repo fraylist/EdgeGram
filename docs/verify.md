@@ -41,6 +41,7 @@ SHA-1:   a1776d0ff08a1573f1e6a12ba6027bbc388006df
 ## 3. Подпись контрольных сумм
 
 `SHA256SUMS.txt` подписан ключом, публичная часть — в `docs/release-key.pub`.
+Подпись появляется в релизах начиная со следующего после r16; в r15 и r16 её ещё нет.
 
 ```sh
 minisign -Vm SHA256SUMS.txt -p release-key.pub
