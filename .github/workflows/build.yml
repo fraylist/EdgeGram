@@ -164,6 +164,10 @@ jobs:
     env:
       MINISIGN_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
       - uses: actions/download-artifact@v4
         with:
           path: out
@@ -224,6 +228,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           name: EdgeGram ${{ github.ref_name }}
+          body_path: docs/RELEASE_NOTES.md
           files: |
             out/*.apk
             out/SHA256SUMS.txt
