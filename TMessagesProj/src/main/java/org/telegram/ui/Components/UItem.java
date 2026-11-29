@@ -32,6 +32,7 @@ public class UItem extends AdapterWithDiffUtils.Item {
     public View view;
     public int id;
     public boolean checked;
+    public boolean multiline;
     public boolean collapsed;
     public boolean enabled = true;
     public boolean reordering;

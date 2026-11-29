@@ -92,7 +92,9 @@ public class EdgeKeptChatsActivity extends BaseFragment {
 
             TextView info = new TextView(context);
             info.setText(android.text.format.DateFormat.getDateFormat(context).format(new Date(record.date * 1000L))
-                    + " · " + (record.channel ? "канал" : "группа"));
+                    + " · " + (record.channel
+                            ? org.telegram.messenger.EdgeConfig.tr("channel", "канал")
+                            : org.telegram.messenger.EdgeConfig.tr("group", "группа")));
             info.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
             info.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
             info.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(2), AndroidUtilities.dp(16), AndroidUtilities.dp(6));

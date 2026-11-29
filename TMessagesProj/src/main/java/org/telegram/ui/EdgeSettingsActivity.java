@@ -91,6 +91,7 @@ public class EdgeSettingsActivity extends UniversalFragment {
     private static final int ID_LOCK_BASE = 300;
     private static final int ID_CHECK_UPDATES = 70;
     private static final int ID_UPDATE_URL = 71;
+    private static final int ID_WHATS_NEW = 69;
     private static final int ID_LOCK_SEARCH = 72;
     private static final int ID_WAKE_LOCK = 73;
     private static final int ID_PIN_SCRAMBLE = 74;
@@ -181,7 +182,9 @@ public class EdgeSettingsActivity extends UniversalFragment {
     }
 
     private static UItem check(int id, String title, String sub, boolean value) {
-        return UItem.asButtonCheck(id, title, sub).setChecked(value);
+        UItem item = UItem.asButtonCheck(id, title, sub).setChecked(value);
+        item.multiline = true;
+        return item;
     }
 
     @Override
@@ -484,9 +487,9 @@ public class EdgeSettingsActivity extends UniversalFragment {
         items.add(UItem.asShadow(null));
         items.add(UItem.asHeader(t("Interface", "Интерфейс")));
         items.add(check(ID_HIDE_STORIES, t("Hide stories", "Скрывать истории"),
-                t("Removes the stories row. Takes effect after restart", "Убирает ленту историй. Вступит в силу после перезапуска"), EdgeConfig.hideStories()));
+                t("Removes the stories row from the chat list", "Убирает ленту историй из списка чатов"), EdgeConfig.hideStories()));
         items.add(check(ID_HIDE_PREMIUM, t("Hide Premium offers", "Скрывать предложения Premium"),
-                t("Removes Premium buttons and promos. Takes effect after restart", "Убирает кнопки и рекламу Premium. Вступит в силу после перезапуска"), EdgeConfig.hidePremium()));
+                t("Removes Premium buttons and promos", "Убирает кнопки и рекламу Premium"), EdgeConfig.hidePremium()));
         items.add(check(ID_IOS_PANEL, t("iOS-style input panel", "Панель ввода в стиле iOS"),
                 t("Moves the attach button inside the field on the left. Takes effect when you reopen a chat",
                         "Переносит скрепку внутрь поля слева. Применяется при следующем открытии чата"), EdgeConfig.iosPanel()));
@@ -864,6 +867,7 @@ public class EdgeSettingsActivity extends UniversalFragment {
         items.add(UItem.asButton(ID_OPEN_BASE + PAGE_NOTIFY, t("Notifications", "Уведомления"), t("Check", "Проверить")));
         items.add(UItem.asButton(ID_CHECK_UPDATES, t("Check for updates", "Проверить обновления"),
                 t("Version", "Версия") + " " + EdgeUpdater.currentVersionCode(getParentActivity())));
+        items.add(UItem.asButton(ID_WHATS_NEW, t("What's new", "Что нового")));
         items.add(UItem.asButton(ID_UPDATE_URL, t("Update server", "Сервер обновлений"),
                 EdgeConfig.getString("updateUrl", "").isEmpty() ? t("GitHub", "GitHub") : t("Custom", "Свой")));
         items.add(UItem.asShadow(t("Updates are installed over the app, data stays. A custom URL must return the update JSON.",
@@ -978,9 +982,13 @@ public class EdgeSettingsActivity extends UniversalFragment {
                 break;
             case ID_HIDE_STORIES:
                 EdgeConfig.toggle(EdgeConfig.HIDE_STORIES, false);
+                org.telegram.messenger.NotificationCenter.getGlobalInstance().postNotificationName(
+                        org.telegram.messenger.NotificationCenter.storiesEnabledUpdate);
                 break;
             case ID_HIDE_PREMIUM:
                 EdgeConfig.toggle(EdgeConfig.HIDE_PREMIUM, false);
+                org.telegram.messenger.NotificationCenter.getGlobalInstance().postNotificationName(
+                        org.telegram.messenger.NotificationCenter.updateInterfaces, 0);
                 break;
             case ID_TIME_SECONDS:
                 EdgeConfig.toggle(EdgeConfig.TIME_SECONDS, false);
@@ -1064,7 +1072,11 @@ public class EdgeSettingsActivity extends UniversalFragment {
                 showLockSearchDialog();
                 return;
             }
-            case ID_UPDATE_URL: {
+            case ID_WHATS_NEW: {
+            presentFragment(new EdgeWhatsNewActivity());
+            break;
+        }
+        case ID_UPDATE_URL: {
                 showUpdateUrlDialog();
                 return;
             }

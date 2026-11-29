@@ -41,6 +41,21 @@ public class EdgeConfig {
         return v;
     }
 
+    public static int getInt(String key, int def) {
+        try {
+            return p().getInt(key, def);
+        } catch (Throwable e) {
+            return def;
+        }
+    }
+
+    public static void putInt(String key, int value) {
+        try {
+            p().edit().putInt(key, value).apply();
+        } catch (Throwable ignore) {
+        }
+    }
+
     public static final String KEEP_DELETED = "keepDeleted";
     public static final String KEEP_EDITS = "keepEdits";
     public static final String GHOST_READ = "ghostRead";

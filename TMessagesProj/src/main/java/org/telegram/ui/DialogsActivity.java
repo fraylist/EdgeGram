@@ -6965,6 +6965,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     @Override
     public void onResume() {
         super.onResume();
+        if (!isArchive()) {
+            org.telegram.messenger.AndroidUtilities.runOnUIThread(() -> EdgeWhatsNew.maybeShow(this), 700);
+        }
         updateSnowflakes();
         if (dialogStoriesCell != null) {
             dialogStoriesCell.onResume();
