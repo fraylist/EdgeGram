@@ -179,34 +179,111 @@ public class EdgeUpdater {
             dir.mkdirs();
         }
         final File target = new File(dir, "EdgeGram-update.apk");
+        final android.app.Activity activity = context instanceof android.app.Activity ? (android.app.Activity) context : null;
+        final org.telegram.ui.ActionBar.AlertDialog[] dialogRef = new org.telegram.ui.ActionBar.AlertDialog[1];
+        final android.widget.TextView[] textRef = new android.widget.TextView[1];
+        final android.widget.ProgressBar[] barRef = new android.widget.ProgressBar[1];
+        final boolean[] cancelled = new boolean[]{false};
+
+        if (activity != null) {
+            AndroidUtilities.runOnUIThread(() -> {
+                final android.widget.LinearLayout layout = new android.widget.LinearLayout(activity);
+                layout.setOrientation(android.widget.LinearLayout.VERTICAL);
+                final int pad = AndroidUtilities.dp(20);
+                layout.setPadding(pad, pad, pad, pad);
+                final android.widget.TextView text = new android.widget.TextView(activity);
+                text.setText(EdgeConfig.tr("Downloading update\u2026 0%", "\u0417\u0430\u0433\u0440\u0443\u0437\u043a\u0430 \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u044f\u2026 0%"));
+                text.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 15);
+                layout.addView(text);
+                final android.widget.ProgressBar bar = new android.widget.ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal);
+                bar.setMax(100);
+                bar.setProgress(0);
+                android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
+                        android.widget.LinearLayout.LayoutParams.MATCH_PARENT, AndroidUtilities.dp(6));
+                lp.topMargin = AndroidUtilities.dp(14);
+                layout.addView(bar, lp);
+                textRef[0] = text;
+                barRef[0] = bar;
+                org.telegram.ui.ActionBar.AlertDialog.Builder builder = new org.telegram.ui.ActionBar.AlertDialog.Builder(activity);
+                builder.setTitle(EdgeConfig.tr("Updating EdgeGram", "\u041e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u0435 EdgeGram"));
+                builder.setView(layout);
+                builder.setNegativeButton(EdgeConfig.tr("Cancel", "\u041e\u0442\u043c\u0435\u043d\u0430"), (d, w) -> {
+                    cancelled[0] = true;
+                    d.dismiss();
+                });
+                dialogRef[0] = builder.show();
+            });
+        }
+
         new Thread(() -> {
             try {
                 HttpURLConnection connection = (HttpURLConnection) new URL(info.url).openConnection();
                 connection.setConnectTimeout(15000);
                 connection.setReadTimeout(30000);
                 connection.setRequestProperty("User-Agent", "EdgeGram");
+                final long total = connection.getContentLengthLong();
+                long written = 0;
+                int lastPercent = -1;
                 try (InputStream is = connection.getInputStream(); FileOutputStream os = new FileOutputStream(target)) {
                     final byte[] buffer = new byte[64 * 1024];
                     int read;
                     while ((read = is.read(buffer)) > 0) {
+                        if (cancelled[0]) {
+                            target.delete();
+                            return;
+                        }
                         os.write(buffer, 0, read);
+                        written += read;
+                        if (total > 0 && textRef[0] != null) {
+                            final int percent = (int) (written * 100 / total);
+                            if (percent != lastPercent) {
+                                lastPercent = percent;
+                                final int shown = percent;
+                                AndroidUtilities.runOnUIThread(() -> {
+                                    if (textRef[0] != null) {
+                                        textRef[0].setText(EdgeConfig.tr("Downloading update\u2026 " + shown + "%",
+                                                "\u0417\u0430\u0433\u0440\u0443\u0437\u043a\u0430 \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u044f\u2026 " + shown + "%"));
+                                    }
+                                    if (barRef[0] != null) {
+                                        barRef[0].setProgress(shown);
+                                    }
+                                });
+                            }
+                        }
                     }
                 }
                 final String expected = info.sha256;
                 if (expected != null && !expected.isEmpty()) {
                     final String actual = sha256Of(target);
                     if (actual == null || !actual.equalsIgnoreCase(expected)) {
-                        // never hand a tampered file to the installer
                         target.delete();
-                        AndroidUtilities.runOnUIThread(() -> android.widget.Toast.makeText(appContext,
-                                EdgeConfig.tr("Update file is corrupted, download cancelled", "Файл обновления повреждён, загрузка отменена"),
-                                android.widget.Toast.LENGTH_LONG).show());
+                        AndroidUtilities.runOnUIThread(() -> {
+                            if (dialogRef[0] != null) {
+                                dialogRef[0].dismiss();
+                            }
+                            android.widget.Toast.makeText(appContext,
+                                    EdgeConfig.tr("Update file is corrupted, download cancelled", "\u0424\u0430\u0439\u043b \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u044f \u043f\u043e\u0432\u0440\u0435\u0436\u0434\u0451\u043d, \u0437\u0430\u0433\u0440\u0443\u0437\u043a\u0430 \u043e\u0442\u043c\u0435\u043d\u0435\u043d\u0430"),
+                                    android.widget.Toast.LENGTH_LONG).show();
+                        });
                         return;
                     }
                 }
-                AndroidUtilities.runOnUIThread(() -> install(appContext, target));
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (dialogRef[0] != null) {
+                        dialogRef[0].dismiss();
+                    }
+                    install(appContext, target);
+                });
             } catch (Throwable e) {
                 FileLog.e(e);
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (dialogRef[0] != null) {
+                        dialogRef[0].dismiss();
+                    }
+                    android.widget.Toast.makeText(appContext,
+                            EdgeConfig.tr("Download failed", "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0441\u043a\u0430\u0447\u0430\u0442\u044c \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u0435"),
+                            android.widget.Toast.LENGTH_LONG).show();
+                });
             }
         }, "edge-update-download").start();
     }
