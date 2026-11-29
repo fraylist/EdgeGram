@@ -194,10 +194,15 @@ public class EdgeUpdater {
                 final android.widget.TextView text = new android.widget.TextView(activity);
                 text.setText(EdgeConfig.tr("Downloading update\u2026 0%", "\u0417\u0430\u0433\u0440\u0443\u0437\u043a\u0430 \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u044f\u2026 0%"));
                 text.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 15);
+                text.setTextColor(org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_dialogTextBlack));
                 layout.addView(text);
                 final android.widget.ProgressBar bar = new android.widget.ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal);
                 bar.setMax(100);
                 bar.setProgress(0);
+                bar.setProgressTintList(android.content.res.ColorStateList.valueOf(
+                        org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_progressCircle)));
+                bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                        org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_divider)));
                 android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
                         android.widget.LinearLayout.LayoutParams.MATCH_PARENT, AndroidUtilities.dp(6));
                 lp.topMargin = AndroidUtilities.dp(14);

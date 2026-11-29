@@ -12458,10 +12458,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             onlySelfStories = getStoriesController().hasOnlySelfStories();
         }
 
-        hasOnlySlefStories = onlySelfStories;
-
-        boolean oldStoriesCellVisibility = dialogStoriesCellVisible;
-        dialogStoriesCellVisible = onlySelfStories || newVisibility;
+        final boolean hideStoriesNow = EdgeConfig.hideStories();
+        hasOnlySlefStories = onlySelfStories && !hideStoriesNow;
+        final boolean oldStoriesCellVisibility = dialogStoriesCellVisible;
+        dialogStoriesCellVisible = !hideStoriesNow && (onlySelfStories || newVisibility);
 
         if (newVisibility || dialogStoriesCellVisible) {
             dialogStoriesCell.updateItems(animated, dialogStoriesCellVisible != oldStoriesCellVisibility);
