@@ -1,15 +1,15 @@
 {
-  "versionCode": 73169,
-  "versionName": "13.2.2 r16",
-  "changelog": "• Удалённые каналы больше не исчезают: чат остаётся в списке, история читается, ввод заблокирован\n• Экран «Сохранённые чаты»: список, удаление навсегда с подтверждением\n• Включается в Настройки → EdgeGram → История → «Сохранять удалённые чаты» (по умолчанию выключено)",
+  "versionCode": 73179,
+  "versionName": "13.2.2 r17",
+  "changelog": "• Прогресс скачивания обновления: проценты и полоса загрузки, кнопка «Отмена»\n• Проверка целостности: повреждённый файл не установится\n• Понятные ошибки при сбое загрузки",
   "force": false,
   "minVersion": 73120,
   "arm64": {
-    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r16/EdgeGram-v13.2.2-r16-arm64.apk",
-    "sha256": "cde670b882080db5819395682a58d92b6342f405c0b334bfba901a0c5001c336"
+    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r17/EdgeGram-13.2.2-r17-arm64.apk",
+    "sha256": "d828a0279f4f8933bfbf80418d8ed89eb8c7f7b2b92eb60eafdb11032325220b"
   },
   "universal": {
-    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r16/EdgeGram-v13.2.2-r16-universal.apk",
-    "sha256": "68d4ff3b7662bebb8fcbb8111ffd7cb91ca2d45cedb9b98ad06eda32c5d96a3e"
+    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r17/EdgeGram-13.2.2-r17-universal.apk",
+    "sha256": "ac977d160eecf499d72732833419fa08b526de7f8ba731430a1f9bd10934cc92"
   }
 }
