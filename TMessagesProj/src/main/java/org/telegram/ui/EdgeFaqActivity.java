@@ -419,7 +419,7 @@ public class EdgeFaqActivity extends UniversalFragment {
         lp.leftMargin = AndroidUtilities.dp(12);
         lp.rightMargin = AndroidUtilities.dp(12);
         searchWrap.setLayoutParams(lp);
-        listView.setClipToPadding(false);
+        listView.setClipToPadding(true);
         listView.setPadding(0, barTop + AndroidUtilities.dp(50), 0, listView.getPaddingBottom());
     }
 
