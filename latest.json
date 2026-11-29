@@ -1,15 +1,15 @@
 {
-  "versionCode": 73179,
-  "versionName": "13.2.2 r17",
-  "changelog": "• Прогресс скачивания обновления: проценты и полоса загрузки, кнопка «Отмена»\n• Проверка целостности: повреждённый файл не установится\n• Понятные ошибки при сбое загрузки",
+  "versionCode": 73189,
+  "versionName": "13.2.2 r18",
+  "changelog": "• Строка поиска в FAQ закреплена сверху и больше не «плавает» при прокрутке\n• Прогресс скачивания обновлений: проценты и полоса загрузки\n• Проверка целостности: повреждённый файл не установится",
   "force": false,
   "minVersion": 73120,
   "arm64": {
-    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r17/EdgeGram-13.2.2-r17-arm64.apk",
-    "sha256": "d828a0279f4f8933bfbf80418d8ed89eb8c7f7b2b92eb60eafdb11032325220b"
+    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r18/EdgeGram-13.2.2-r18-arm64.apk",
+    "sha256": "23fbe0dcd46c7fc5b5ae2620f8298c90e227bccdc1a7a5c1738b5073ae870376"
   },
   "universal": {
-    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r17/EdgeGram-13.2.2-r17-universal.apk",
-    "sha256": "ac977d160eecf499d72732833419fa08b526de7f8ba731430a1f9bd10934cc92"
+    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r18/EdgeGram-13.2.2-r18-universal.apk",
+    "sha256": "3e9033d35f4bd62aff80428525da5c3cec6e869184951d2debec0d6673e4aaec"
   }
 }
