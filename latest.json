@@ -1,15 +1,15 @@
 {
-  "versionCode": 73199,
-  "versionName": "13.2.2 r19",
-  "changelog": "• «Скрывать истории» применяется сразу, без перезапуска\n• Включённое «Скрывать истории» теперь действительно убирает ленту историй\n• Описания в настройках больше не обрезаются — переносятся на новую строку\n• Новый экран «Что нового» и окно после обновления\n• Полоса прогресса обновления в цвет темы — больше не чёрная\n• Подписи «канал» и «группа» переводятся на английский",
+  "versionCode": 73209,
+  "versionName": "13.2.2 r20",
+  "changelog": "• Новая иконка приложения: самолёт на тёмно-синем фоне, без надписи\n• В пикере иконок появился седьмой вариант — «Призрак»\n• Текст в поле ввода больше не заезжает под иконку эмодзи\n• «Скрывать номер телефона» применяется сразу, без перезапуска",
   "force": false,
   "minVersion": 73120,
   "arm64": {
-    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r19/EdgeGram-13.2.2-r19-arm64.apk",
-    "sha256": "7e6bf3278eae81857da74a25328af65e138aba8269b2c1fce649dda36f9c25df"
+    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r20/EdgeGram-13.2.2-r20-arm64.apk",
+    "sha256": "19cb7ebbcae9f114eca707b5df1762cefa4d1ddac60d1c2ca31318e3a730bf49"
   },
   "universal": {
-    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r19/EdgeGram-13.2.2-r19-universal.apk",
-    "sha256": "f9743080f18cdb8c3df7f93c27ad90d6b190e4cb19babe63e6e6e098cae0d2d5"
+    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r20/EdgeGram-13.2.2-r20-universal.apk",
+    "sha256": "04847b4acd09695377df056cbaa8a3762496e40c233f45263a8fdef35b247670"
   }
 }
