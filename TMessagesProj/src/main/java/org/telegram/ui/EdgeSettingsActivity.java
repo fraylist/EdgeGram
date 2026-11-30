@@ -92,6 +92,7 @@ public class EdgeSettingsActivity extends UniversalFragment {
     private static final int ID_CHECK_UPDATES = 70;
     private static final int ID_UPDATE_URL = 71;
     private static final int ID_WHATS_NEW = 69;
+    private static final int ID_REPORT_BUG = 77;
     private static final int ID_LOCK_SEARCH = 72;
     private static final int ID_WAKE_LOCK = 73;
     private static final int ID_PIN_SCRAMBLE = 74;
@@ -868,6 +869,8 @@ public class EdgeSettingsActivity extends UniversalFragment {
         items.add(UItem.asButton(ID_CHECK_UPDATES, t("Check for updates", "Проверить обновления"),
                 t("Version", "Версия") + " " + EdgeUpdater.currentVersionCode(getParentActivity())));
         items.add(UItem.asButton(ID_WHATS_NEW, t("What's new", "Что нового")));
+        items.add(UItem.asButton(ID_REPORT_BUG, t("Report a bug", "Сообщить о баге"),
+                t("Opens a GitHub form", "Открывает форму на GitHub")));
         items.add(UItem.asButton(ID_UPDATE_URL, t("Update server", "Сервер обновлений"),
                 EdgeConfig.getString("updateUrl", "").isEmpty() ? t("GitHub", "GitHub") : t("Custom", "Свой")));
         items.add(UItem.asShadow(t("Updates are installed over the app, data stays. A custom URL must return the update JSON.",
@@ -1074,6 +1077,20 @@ public class EdgeSettingsActivity extends UniversalFragment {
             }
             case ID_WHATS_NEW: {
             presentFragment(new EdgeWhatsNewActivity());
+            break;
+        }
+        case ID_REPORT_BUG: {
+            try {
+                final String version = org.telegram.messenger.EdgeUpdater.currentVersionCode(getParentActivity()) + "";
+                final String title = "[" + t("Bug", "Баг") + "] " + version + " ";
+                final String url = "https://github.com/fraylist/EdgeGram/issues/new?template=bug_report.yml&title="
+                        + android.net.Uri.encode(title);
+                final android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                        android.net.Uri.parse(url));
+                getParentActivity().startActivity(intent);
+            } catch (Throwable e) {
+                org.telegram.messenger.FileLog.e(e);
+            }
             break;
         }
         case ID_UPDATE_URL: {
