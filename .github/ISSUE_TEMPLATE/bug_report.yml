@@ -1,0 +1,78 @@
+name: Баг
+description: Что-то в EdgeGram работает не так, как ожидалось
+title: "[Баг] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Спасибо за отчёт. Чем точнее детали — тем быстрее починим.
+        Пожалуйста, проверьте, что такой баг ещё не заведён: https://github.com/fraylist/EdgeGram/issues
+
+  - type: input
+    id: version
+    attributes:
+      label: Версия EdgeGram
+      description: Настройки → EdgeGram → Инструменты → «Проверить обновления»
+      placeholder: "13.2.2 r19 (73199)"
+    validations:
+      required: true
+
+  - type: input
+    id: device
+    attributes:
+      label: Устройство и версия Android
+      placeholder: "Samsung Galaxy A54, Android 14"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Где проблема
+      options:
+        - Сохранение удалённых сообщений
+        - История правок
+        - Режим призрака
+        - Секретные чаты и таймеры
+        - Режим шпиона и поиск
+        - Сохранённые удалённые чаты
+        - Настройки и интерфейс
+        - Расшифровка голосовых
+        - Обновления приложения
+        - Другое
+    validations:
+      required: true
+
+  - type: textarea
+    id: what
+    attributes:
+      label: Что произошло
+      description: Что вы делали, что ожидали и что получилось на самом деле
+      placeholder: |
+        Делал: открыл чат, нажал «...»
+        Ожидал: ...
+        Получил: ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Шаги для повтора
+      placeholder: |
+        1. Открыть ...
+        2. Нажать ...
+        3. Увидеть ...
+
+  - type: textarea
+    id: media
+    attributes:
+      label: Скриншот или видео
+      description: Перетащите файл сюда. Если баг визуальный — это очень помогает.
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Дополнительно
+      description: Включённые функции, VPN, второй аккаунт — всё, что может влиять

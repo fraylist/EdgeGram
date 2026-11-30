@@ -1,0 +1,36 @@
+name: Идея
+description: Предложение по улучшению EdgeGram
+title: "[Идея] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Идеи приветствуются. Опишите, что хотите получить и зачем — так проще понять, как это сделать.
+
+  - type: input
+    id: version
+    attributes:
+      label: Версия EdgeGram
+      placeholder: "13.2.2 r19 (73199)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: Что хотите добавить или изменить
+    validations:
+      required: true
+
+  - type: textarea
+    id: why
+    attributes:
+      label: Зачем это нужно
+      description: Какую задачу решает, как вы это делаете сейчас
+
+  - type: textarea
+    id: how
+    attributes:
+      label: Как это может выглядеть
+      description: Скриншот другого приложения, набросок, описание — что угодно

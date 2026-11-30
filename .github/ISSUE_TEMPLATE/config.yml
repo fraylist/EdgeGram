@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Быстрый вопрос в Telegram
+    url: https://t.me/fru2nyanya
+    about: Если это не баг, а вопрос — пишите сюда, ответ будет быстрее
+  - name: Последний релиз
+    url: https://github.com/fraylist/EdgeGram/releases/latest
+    about: Скачать свежий APK и прочитать список изменений
+  - name: Зеркало на GitLab
+    url: https://gitlab.com/fraylist/edgegram
+    about: Если GitHub не открывается
