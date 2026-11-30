@@ -982,6 +982,8 @@ public class EdgeSettingsActivity extends UniversalFragment {
                 break;
             case ID_HIDE_PHONE:
                 EdgeConfig.toggle(EdgeConfig.HIDE_PHONE, false);
+                org.telegram.messenger.NotificationCenter.getGlobalInstance().postNotificationName(
+                        org.telegram.messenger.NotificationCenter.updateInterfaces, 0);
                 break;
             case ID_HIDE_STORIES:
                 EdgeConfig.toggle(EdgeConfig.HIDE_STORIES, false);

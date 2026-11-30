@@ -8926,6 +8926,9 @@ public class ChatActivityEnterView extends FrameLayout implements
             }
         }
         layoutParams.rightMargin = Math.max(layoutParams.rightMargin, Math.max(0, sendButton.width() - dp(DEFAULT_HEIGHT)));
+        if (emojiButton != null && emojiButton.getVisibility() == View.VISIBLE) {
+            layoutParams.rightMargin = Math.max(layoutParams.rightMargin, dp(38));
+        }
         if (doneButton != null && doneButton.getVisibility() == VISIBLE) {
             layoutParams.rightMargin = Math.max(layoutParams.rightMargin, Math.max(0, doneButton.width() - dp(DEFAULT_HEIGHT)));
         }
