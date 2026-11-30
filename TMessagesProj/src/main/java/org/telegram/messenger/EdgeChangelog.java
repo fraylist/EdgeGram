@@ -22,6 +22,17 @@ public class EdgeChangelog {
     }
 
     public static final Entry[] ENTRIES = new Entry[]{
+            new Entry(73209, "13.2.2 r20",
+                    new String[]{
+                            "New app icon, plus a Ghost variant in the icon picker",
+                            "Text no longer runs under the emoji button in the input field",
+                            "Hide my phone number applies instantly, no restart needed"
+                    },
+                    new String[]{
+                            "Новая иконка приложения и вариант «Призрак» в пикере иконок",
+                            "Текст в поле ввода больше не заезжает под кнопку эмодзи",
+                            "«Скрывать номер телефона» применяется сразу, без перезапуска"
+                    }),
             new Entry(73199, "13.2.2 r19",
                     new String[]{
                             "Hide stories applies instantly and now really hides the stories row",
