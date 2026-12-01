@@ -11795,9 +11795,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     nameTextView.setRightDrawable2(getScamDrawable(user.scam ? 0 : 1));
                     nameTextViewRightDrawable2ContentDescription = LocaleController.getString(R.string.ScamMessage);
                 } else if (org.telegram.messenger.EdgeBadges.labelFor(currentAccount, user.id) != null) {
+                    final String edgeUserBadge = org.telegram.messenger.EdgeBadges.labelFor(currentAccount, user.id);
                     nameTextView.setRightDrawable2(org.telegram.messenger.EdgeBadges.ghost(getParentActivity()));
-                    nameTextViewRightDrawable2ContentDescription = org.telegram.messenger.EdgeBadges.labelFor(currentAccount, user.id);
-                    nameTextView.setRightDrawableOnClick(v -> org.telegram.messenger.EdgeBadges.showLabel(getParentActivity(), org.telegram.messenger.EdgeBadges.labelFor(currentAccount, user.id)));
+                    nameTextViewRightDrawable2ContentDescription = edgeUserBadge;
+                    nameTextView.setRightDrawableOnClick(v -> org.telegram.messenger.EdgeBadges.showLabel(getParentActivity(), edgeUserBadge));
+                    nameTextView.setOnClickListener(v -> org.telegram.messenger.EdgeBadges.showLabel(getParentActivity(), edgeUserBadge));
                 } else if (user.verified) {
                     nameTextView.setRightDrawable2(getVerifiedCrossfadeDrawable());
                     nameTextViewRightDrawable2ContentDescription = LocaleController.getString(R.string.AccDescrVerified);

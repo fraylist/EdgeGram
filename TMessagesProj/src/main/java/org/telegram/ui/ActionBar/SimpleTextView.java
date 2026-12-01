@@ -1330,29 +1330,35 @@ public class SimpleTextView extends View implements Drawable.Callback {
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
-        if (rightDrawableOnClickListener != null && rightDrawable != null) {
-            AndroidUtilities.rectTmp.set(rightDrawableX - dp(16), rightDrawableY - dp(16), rightDrawableX + dp(16), rightDrawableY + dp(16));
+        final Drawable clickTarget = rightDrawable != null ? rightDrawable : rightDrawable2;
+        if (rightDrawableOnClickListener != null && clickTarget != null) {
+            if (rightDrawable != null) {
+                AndroidUtilities.rectTmp.set(rightDrawableX - dp(16), rightDrawableY - dp(16), rightDrawableX + dp(16), rightDrawableY + dp(16));
+            } else {
+                final android.graphics.Rect bounds = clickTarget.getBounds();
+                AndroidUtilities.rectTmp.set(bounds.left - dp(12), bounds.top - dp(12), bounds.right + dp(12), bounds.bottom + dp(12));
+            }
             if (event.getAction() == MotionEvent.ACTION_DOWN && AndroidUtilities.rectTmp.contains((int) event.getX(), (int) event.getY())) {
                 maybeClick = true;
                 touchDownX = event.getX();
                 touchDownY = event.getY();
                 getParent().requestDisallowInterceptTouchEvent(true);
-                if (rightDrawable instanceof PressableDrawable) {
-                    ((PressableDrawable) rightDrawable).setPressed(true);
+                if (clickTarget instanceof PressableDrawable) {
+                    ((PressableDrawable) clickTarget).setPressed(true);
                 }
             } else if (event.getAction() == MotionEvent.ACTION_MOVE && maybeClick) {
                 if (Math.abs(event.getX() - touchDownX) >= AndroidUtilities.touchSlop || Math.abs(event.getY() - touchDownY) >= AndroidUtilities.touchSlop) {
                     maybeClick = false;
                     getParent().requestDisallowInterceptTouchEvent(false);
-                    if (rightDrawable instanceof PressableDrawable) {
-                        ((PressableDrawable) rightDrawable).setPressed(false);
+                    if (clickTarget instanceof PressableDrawable) {
+                        ((PressableDrawable) clickTarget).setPressed(false);
                     }
                 }
             } else if (event.getAction() == MotionEvent.ACTION_UP || event.getAction() == MotionEvent.ACTION_CANCEL) {
                 if (maybeClick && event.getAction() == MotionEvent.ACTION_UP) {
                     rightDrawableOnClickListener.onClick(this);
-                    if (rightDrawable instanceof PressableDrawable) {
-                        ((PressableDrawable) rightDrawable).setPressed(false);
+                    if (clickTarget instanceof PressableDrawable) {
+                        ((PressableDrawable) clickTarget).setPressed(false);
                     }
                 }
                 maybeClick = false;
