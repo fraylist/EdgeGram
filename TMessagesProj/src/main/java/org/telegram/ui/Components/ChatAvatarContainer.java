@@ -946,6 +946,16 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         }
         titleTextView.setText(value);
         rightDrawableIsScam = false;
+        final String edgeBadgeLabel = parentFragment != null
+                ? org.telegram.messenger.EdgeBadges.labelFor(currentAccount, parentFragment.getDialogId()) : null;
+        if (edgeBadgeLabel != null) {
+            titleTextView.setRightDrawable2(org.telegram.messenger.EdgeBadges.ghost(getContext()));
+            titleTextView.setRightDrawableOnClick(v -> org.telegram.messenger.EdgeBadges.showLabel(getContext(), edgeBadgeLabel));
+            rightDrawableIsScamOrVerified = true;
+            rightDrawable2ContentDescription = edgeBadgeLabel;
+            checkActionBar(animated);
+            return;
+        }
         if (scam || fake) {
             rightDrawableIsScam = true;
             if (!(titleTextView.getRightDrawable() instanceof ScamDrawable)) {

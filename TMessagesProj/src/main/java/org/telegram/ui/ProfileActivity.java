@@ -11794,6 +11794,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (user.scam || user.fake) {
                     nameTextView.setRightDrawable2(getScamDrawable(user.scam ? 0 : 1));
                     nameTextViewRightDrawable2ContentDescription = LocaleController.getString(R.string.ScamMessage);
+                } else if (org.telegram.messenger.EdgeBadges.labelFor(currentAccount, user.id) != null) {
+                    nameTextView.setRightDrawable2(org.telegram.messenger.EdgeBadges.ghost(getParentActivity()));
+                    nameTextViewRightDrawable2ContentDescription = org.telegram.messenger.EdgeBadges.labelFor(currentAccount, user.id);
+                    nameTextView.setRightDrawableOnClick(v -> org.telegram.messenger.EdgeBadges.showLabel(getParentActivity(), org.telegram.messenger.EdgeBadges.labelFor(currentAccount, user.id)));
                 } else if (user.verified) {
                     nameTextView.setRightDrawable2(getVerifiedCrossfadeDrawable());
                     nameTextViewRightDrawable2ContentDescription = LocaleController.getString(R.string.AccDescrVerified);
@@ -12059,6 +12063,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (chat.scam || chat.fake) {
                     nameTextView.setRightDrawable2(getScamDrawable(chat.scam ? 0 : 1));
                     nameTextViewRightDrawableContentDescription = LocaleController.getString(R.string.ScamMessage);
+                } else if (org.telegram.messenger.EdgeBadges.labelFor(currentAccount, -chat.id) != null) {
+                    final String edgeChatBadge = org.telegram.messenger.EdgeBadges.labelFor(currentAccount, -chat.id);
+                    nameTextView.setRightDrawable2(org.telegram.messenger.EdgeBadges.ghost(getParentActivity()));
+                    nameTextViewRightDrawableContentDescription = edgeChatBadge;
+                    nameTextView.setRightDrawableOnClick(v -> org.telegram.messenger.EdgeBadges.showLabel(getParentActivity(), edgeChatBadge));
                 } else if (chat.verified) {
                     nameTextView.setRightDrawable2(getVerifiedCrossfadeDrawable());
                     nameTextViewRightDrawableContentDescription = LocaleController.getString(R.string.AccDescrVerified);
