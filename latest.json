@@ -1,15 +1,15 @@
 {
-  "versionCode": 73209,
-  "versionName": "13.2.2 r20",
-  "changelog": "• Новая иконка приложения: самолёт на тёмно-синем фоне, без надписи\n• В пикере иконок появился седьмой вариант — «Призрак»\n• Текст в поле ввода больше не заезжает под иконку эмодзи\n• «Скрывать номер телефона» применяется сразу, без перезапуска",
+  "versionCode": 73219,
+  "versionName": "13.2.2 r21",
+  "changelog": "• Призрак вместо галочки у официального канала и у автора — в шапке чата и в профилях\n• Тап по значку показывает плашку «Официальный канал EdgeGram» или «Автор EdgeGram»\n• Значок виден только в EdgeGram и не имитирует проверку Telegram",
   "force": false,
   "minVersion": 73120,
   "arm64": {
-    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r20/EdgeGram-13.2.2-r20-arm64.apk",
-    "sha256": "19cb7ebbcae9f114eca707b5df1762cefa4d1ddac60d1c2ca31318e3a730bf49"
+    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r21/EdgeGram-13.2.2-r21-arm64.apk",
+    "sha256": "5b41f6be2364c82dd868526527bf4edb8a22c54de041e3e82d6aa1d4d39e7c82"
   },
   "universal": {
-    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r20/EdgeGram-13.2.2-r20-universal.apk",
-    "sha256": "04847b4acd09695377df056cbaa8a3762496e40c233f45263a8fdef35b247670"
+    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r21/EdgeGram-13.2.2-r21-universal.apk",
+    "sha256": "703b4cc73070523039553d40a7acc941582b6aaff1c43029465a3a220280708c"
   }
 }
