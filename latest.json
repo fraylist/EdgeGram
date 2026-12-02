@@ -1,15 +1,15 @@
 {
-  "versionCode": 73219,
-  "versionName": "13.2.2 r21",
-  "changelog": "• Призрак вместо галочки у официального канала и у автора — в шапке чата и в профилях\n• Тап по значку показывает плашку «Официальный канал EdgeGram» или «Автор EdgeGram»\n• Значок виден только в EdgeGram и не имитирует проверку Telegram",
+  "versionCode": 73229,
+  "versionName": "13.2.2 r22",
+  "changelog": "• Удалённые сообщения помечены цветной полосой слева в пузыре, цвет — из настройки метки\n• Счётчик непрочитанных удалёнок у времени в списке чатов (включается в «Вид и приватность»)\n• Счётчик гаснет, когда чат прочитан",
   "force": false,
   "minVersion": 73120,
   "arm64": {
-    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r21/EdgeGram-13.2.2-r21-arm64.apk",
-    "sha256": "5b41f6be2364c82dd868526527bf4edb8a22c54de041e3e82d6aa1d4d39e7c82"
+    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r22/EdgeGram-13.2.2-r22-arm64.apk",
+    "sha256": "1fd0c2b659643d9514d4bcef6152c22b867acec6b57974aa63b7c2adad835f40"
   },
   "universal": {
-    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r21/EdgeGram-13.2.2-r21-universal.apk",
-    "sha256": "703b4cc73070523039553d40a7acc941582b6aaff1c43029465a3a220280708c"
+    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r22/EdgeGram-13.2.2-r22-universal.apk",
+    "sha256": "fc6696c15d9bd6044fe9b5a01e56380baa1a4299c65e50681a7793cd132ed48e"
   }
 }
