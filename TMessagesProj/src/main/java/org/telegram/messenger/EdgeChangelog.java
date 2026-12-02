@@ -22,6 +22,17 @@ public class EdgeChangelog {
     }
 
     public static final Entry[] ENTRIES = new Entry[]{
+            new Entry(73219, "13.2.2 r21",
+                    new String[]{
+                            "Ghost mark instead of the verified check for the official channel and the author",
+                            "Tap the mark to see the caption",
+                            "Local only: ordinary Telegram does not show it"
+                    },
+                    new String[]{
+                            "Призрак вместо галочки у официального канала и у автора",
+                            "Тап по значку показывает подпись",
+                            "Только в EdgeGram — в обычном Telegram значка нет"
+                    }),
             new Entry(73209, "13.2.2 r20",
                     new String[]{
                             "New app icon, plus a Ghost variant in the icon picker",
