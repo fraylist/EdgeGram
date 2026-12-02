@@ -23,6 +23,92 @@ public class EdgeStore {
 
     private static final EdgeStore[] instances = new EdgeStore[UserConfig.MAX_ACCOUNT_COUNT];
 
+    /** Ready counts for the chat list, keyed by "account:dialogId". Never read the database on the UI thread. */
+    private static final HashMap<String, Integer> deletedCountCache = new HashMap<>();
+    /** Accounts whose counts are already in the cache (a missing dialog then means zero). */
+    private static final HashSet<Integer> deletedCountLoaded = new HashSet<>();
+    private static final HashSet<Integer> deletedCountLoading = new HashSet<>();
+
+    private static String countKey(int account, long dialogId) {
+        return account + ":" + dialogId;
+    }
+
+    /**
+     * Cached number of saved deleted messages in a dialog. Returns -1 while the counts are still being read,
+     * so the caller can simply skip drawing. Cheap enough for onMeasure: no disk access, no runnable.
+     */
+    public static int getDeletedCount(int account, long dialogId) {
+        final String key = countKey(account, dialogId);
+        synchronized (deletedCountCache) {
+            Integer cached = deletedCountCache.get(key);
+            if (cached != null) {
+                return cached;
+            }
+            if (deletedCountLoaded.contains(account)) {
+                deletedCountCache.put(key, 0);
+                return 0;
+            }
+            loadDeletedCounts(account);
+            return -1;
+        }
+    }
+
+    /** Reads the per-dialog counts in one pass on the global queue, then asks the chat list to repaint. */
+    public static void loadDeletedCounts(final int account) {
+        synchronized (deletedCountCache) {
+            if (!deletedCountLoading.add(account)) {
+                return;
+            }
+        }
+        try {
+            Utilities.globalQueue.postRunnable(() -> {
+                HashMap<Long, Integer> counts = new HashMap<>();
+                try {
+                    counts = getInstance(account).readDeletedCounts();
+                } catch (Throwable e) {
+                    FileLog.e(e);
+                }
+                synchronized (deletedCountCache) {
+                    for (HashMap.Entry<Long, Integer> e : counts.entrySet()) {
+                        deletedCountCache.put(countKey(account, e.getKey()), e.getValue());
+                    }
+                    deletedCountLoaded.add(account);
+                    deletedCountLoading.remove(account);
+                }
+                AndroidUtilities.runOnUIThread(() -> NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.edgeDeletedCountsLoaded));
+            });
+        } catch (Throwable e) {
+            FileLog.e(e);
+            synchronized (deletedCountCache) {
+                deletedCountLoading.remove(account);
+            }
+        }
+    }
+
+    /** Drops the cached counts of the account and reads them again. Called when newly deleted messages are stored. */
+    public static void invalidateDeletedCounts(int account) {
+        synchronized (deletedCountCache) {
+            final String prefix = account + ":";
+            java.util.Iterator<String> it = deletedCountCache.keySet().iterator();
+            while (it.hasNext()) {
+                if (it.next().startsWith(prefix)) {
+                    it.remove();
+                }
+            }
+            deletedCountLoaded.remove(account);
+            deletedCountLoading.remove(account);
+        }
+        loadDeletedCounts(account);
+    }
+
+    /** Puts a known count straight into the chat list cache and asks the list to repaint. */
+    public static void setCachedDeletedCount(final int account, final long dialogId, int count) {
+        synchronized (deletedCountCache) {
+            deletedCountCache.put(countKey(account, dialogId), count);
+        }
+        AndroidUtilities.runOnUIThread(() -> NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.edgeDeletedCountsLoaded));
+    }
+
     public static EdgeStore getInstance(int account) {
         synchronized (instances) {
             if (instances[account] == null) {
@@ -34,12 +120,12 @@ public class EdgeStore {
 
     private static class Helper extends SQLiteOpenHelper {
         Helper(Context context, int account) {
-            super(context, "edgegram_" + account + ".db", null, 4);
+            super(context, "edgegram_" + account + ".db", null, 5);
         }
 
         @Override
         public void onCreate(SQLiteDatabase db) {
-            db.execSQL("CREATE TABLE IF NOT EXISTS deleted(uid INTEGER, mid INTEGER, date INTEGER, text TEXT, PRIMARY KEY(uid, mid))");
+            db.execSQL("CREATE TABLE IF NOT EXISTS deleted(uid INTEGER, mid INTEGER, date INTEGER, text TEXT, read INTEGER DEFAULT 0, PRIMARY KEY(uid, mid))");
             db.execSQL("CREATE TABLE IF NOT EXISTS edits(uid INTEGER, mid INTEGER, date INTEGER, old_text TEXT, new_text TEXT)");
             db.execSQL("CREATE INDEX IF NOT EXISTS edits_idx ON edits(uid, mid)");
             db.execSQL("CREATE TABLE IF NOT EXISTS kept_dialogs(did INTEGER PRIMARY KEY, date INTEGER, name TEXT, archived INTEGER, folder INTEGER, readonly INTEGER, top INTEGER, channel INTEGER)");
@@ -47,6 +133,13 @@ public class EdgeStore {
 
         @Override
         public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+            if (oldVersion < 5) {
+                try {
+                    // everything kept before this version counts as already seen, so the new counter starts empty
+                    db.execSQL("ALTER TABLE deleted ADD COLUMN read INTEGER DEFAULT 1");
+                } catch (Throwable ignore) {
+                }
+            }
             if (oldVersion < 4) {
                 try {
                     db.execSQL("ALTER TABLE kept_dialogs ADD COLUMN channel INTEGER");
@@ -84,6 +177,8 @@ public class EdgeStore {
     private Helper helper;
     private boolean loaded;
     private final HashMap<Long, HashSet<Integer>> deleted = new HashMap<>();
+    /** Subset of {@link #deleted} that the user has not seen yet: this is what the chat list counter shows. */
+    private final HashMap<Long, HashSet<Integer>> deletedUnread = new HashMap<>();
     private final HashSet<String> edited = new HashSet<>();
 
     private EdgeStore(int account) {
@@ -104,9 +199,9 @@ public class EdgeStore {
         loaded = true;
         try {
             SQLiteDatabase d = db();
-            Cursor c = d.rawQuery("SELECT uid, mid FROM deleted", null);
+            Cursor c = d.rawQuery("SELECT uid, mid, read FROM deleted", null);
             while (c.moveToNext()) {
-                addDeletedToCache(c.getLong(0), c.getInt(1));
+                addDeletedToCache(c.getLong(0), c.getInt(1), c.isNull(2) || c.getInt(2) == 0);
             }
             c.close();
             c = d.rawQuery("SELECT DISTINCT uid, mid FROM edits", null);
@@ -119,13 +214,21 @@ public class EdgeStore {
         }
     }
 
-    private void addDeletedToCache(long uid, int mid) {
+    private void addDeletedToCache(long uid, int mid, boolean unread) {
         HashSet<Integer> set = deleted.get(uid);
         if (set == null) {
             set = new HashSet<>();
             deleted.put(uid, set);
         }
         set.add(mid);
+        if (unread) {
+            HashSet<Integer> pending = deletedUnread.get(uid);
+            if (pending == null) {
+                pending = new HashSet<>();
+                deletedUnread.put(uid, pending);
+            }
+            pending.add(mid);
+        }
     }
 
     public synchronized boolean isDeleted(long dialogId, int mid) {
@@ -137,6 +240,53 @@ public class EdgeStore {
     public synchronized boolean hasEdits(long dialogId, int mid) {
         ensureLoaded();
         return edited.contains(dialogId + ":" + mid);
+    }
+
+    /** Saved deleted messages of one dialog that the user has not seen yet. O(1), straight from the cache. */
+    public synchronized int countDeleted(long dialogId) {
+        ensureLoaded();
+        HashSet<Integer> set = deletedUnread.get(dialogId);
+        return set == null ? 0 : set.size();
+    }
+
+    /** Number of unseen saved deleted messages per dialog. Reads the database, so it must run off the UI thread. */
+    public synchronized HashMap<Long, Integer> readDeletedCounts() {
+        ensureLoaded();
+        HashMap<Long, Integer> counts = new HashMap<>();
+        for (HashMap.Entry<Long, HashSet<Integer>> e : deletedUnread.entrySet()) {
+            if (e.getValue() != null && !e.getValue().isEmpty()) {
+                counts.put(e.getKey(), e.getValue().size());
+            }
+        }
+        return counts;
+    }
+
+    /**
+     * Marks everything kept from this dialog as seen: the chat list counter for it goes to zero.
+     * Cheap and idempotent, so it can be called every time the chat is opened. Does the disk work off the UI thread.
+     */
+    public void markDeletedRead(final long dialogId) {
+        if (dialogId == 0) {
+            return;
+        }
+        Utilities.globalQueue.postRunnable(() -> {
+            boolean hadUnread = false;
+            synchronized (this) {
+                try {
+                    ensureLoaded();
+                    final HashSet<Integer> pending = deletedUnread.remove(dialogId);
+                    hadUnread = pending != null && !pending.isEmpty();
+                    if (hadUnread) {
+                        db().execSQL("UPDATE deleted SET read = 1 WHERE uid = " + dialogId);
+                    }
+                } catch (Throwable e) {
+                    FileLog.e(e);
+                }
+            }
+            if (hadUnread) {
+                setCachedDeletedCount(account, dialogId, 0);
+            }
+        });
     }
 
     /** Must be called on the messages storage queue. key = dialog id, or 0 when the dialog is not known. */
@@ -177,8 +327,9 @@ public class EdgeStore {
                         if (text != null) {
                             cv.put("text", text);
                         }
+                        cv.put("read", 0);
                         d.insertWithOnConflict("deleted", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
-                        addDeletedToCache(pair[0], (int) pair[1]);
+                        addDeletedToCache(pair[0], (int) pair[1], true);
                         ArrayList<Integer> list = byDialog.get(pair[0]);
                         if (list == null) {
                             list = new ArrayList<>();
@@ -191,6 +342,7 @@ public class EdgeStore {
                     d.endTransaction();
                 }
             }
+            invalidateDeletedCounts(account);
             AndroidUtilities.runOnUIThread(() -> {
                 for (HashMap.Entry<Long, ArrayList<Integer>> e : byDialog.entrySet()) {
                     NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.edgeMessagesDeleted, e.getKey(), e.getValue());
@@ -372,10 +524,12 @@ public class EdgeStore {
             db().execSQL("DELETE FROM deleted");
             db().execSQL("DELETE FROM edits");
             deleted.clear();
+            deletedUnread.clear();
             edited.clear();
         } catch (Throwable e) {
             FileLog.e(e);
         }
+        invalidateDeletedCounts(account);
     }
 
     public synchronized ArrayList<Edit> getEdits(long dialogId, int mid) {

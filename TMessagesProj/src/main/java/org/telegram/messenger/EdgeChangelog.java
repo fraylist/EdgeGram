@@ -22,6 +22,17 @@ public class EdgeChangelog {
     }
 
     public static final Entry[] ENTRIES = new Entry[]{
+            new Entry(73229, "13.2.2 r22",
+                    new String[]{
+                            "Deleted messages get a colored stripe on the left inside the bubble",
+                            "Grey counter next to the time: deleted messages in the chat you have not read yet",
+                            "The counter disappears once you open the chat. The switch is in Look and privacy, off by default"
+                    },
+                    new String[]{
+                            "Удалённые сообщения помечены цветной полосой слева в пузыре",
+                            "Серая цифра у времени: сколько удалёнок в этом чате вы ещё не читали",
+                            "Цифра гаснет, когда откроете чат. Тумблер — в «Вид и приватность», по умолчанию выключен"
+                    }),
             new Entry(73219, "13.2.2 r21",
                     new String[]{
                             "Ghost mark instead of the verified check for the official channel and the author",

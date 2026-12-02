@@ -93,6 +93,7 @@ public class EdgeSettingsActivity extends UniversalFragment {
     private static final int ID_UPDATE_URL = 71;
     private static final int ID_WHATS_NEW = 69;
     private static final int ID_REPORT_BUG = 77;
+    private static final int ID_DELETED_COUNTER = 78;
     private static final int ID_LOCK_SEARCH = 72;
     private static final int ID_WAKE_LOCK = 73;
     private static final int ID_PIN_SCRAMBLE = 74;
@@ -496,6 +497,8 @@ public class EdgeSettingsActivity extends UniversalFragment {
                         "Переносит скрепку внутрь поля слева. Применяется при следующем открытии чата"), EdgeConfig.iosPanel()));
         items.add(check(ID_SNOW, t("Snowflakes", "Снежинки"),
                 t("Snow falls over the chat list and chats", "Снег падает в списке чатов и в переписках"), EdgeConfig.snowflakes()));
+        items.add(check(ID_DELETED_COUNTER, t("Deleted counter in the chat list", "Счётчик удалёнок в списке чатов"),
+                t("Grey number next to the time: deleted messages in this chat that you have not read yet. Disappears once you open the chat", "Серая цифра рядом со временем: удалёнки в этом чате, которые вы ещё не читали. Пропадает, когда откроете чат"), EdgeConfig.deletedCounter()));
         items.add(UItem.asButton(ID_APPEARANCE, t("Telegram themes and corners", "Темы и скругления Telegram")));
         items.add(UItem.asShadow(null));
         items.add(UItem.asHeader(t("Media", "Медиа")));
@@ -998,6 +1001,12 @@ public class EdgeSettingsActivity extends UniversalFragment {
             case ID_TIME_SECONDS:
                 EdgeConfig.toggle(EdgeConfig.TIME_SECONDS, false);
                 break;
+            case ID_DELETED_COUNTER: {
+                EdgeConfig.toggle(EdgeConfig.DELETED_COUNTER, false);
+                org.telegram.messenger.NotificationCenter.getInstance(currentAccount).postNotificationName(
+                        org.telegram.messenger.NotificationCenter.edgeDeletedCountsLoaded);
+                break;
+            }
             case ID_NO_ROUNDING:
                 EdgeConfig.toggle(EdgeConfig.NO_ROUNDING, false);
                 break;

@@ -43,6 +43,8 @@ public class NotificationCenter {
     public static final int closeProfileActivity = totalEvents++;
     public static final int messagesDeleted = totalEvents++;
     public static final int edgeMessagesDeleted = totalEvents++;
+    /** The per-dialog counts of kept deleted messages have been read and the chat list can redraw. */
+    public static final int edgeDeletedCountsLoaded = totalEvents++;
     public static final int historyCleared = totalEvents++;
     public static final int messagesRead = totalEvents++;
     public static final int threadMessagesRead = totalEvents++;

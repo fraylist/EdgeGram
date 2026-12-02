@@ -17563,6 +17563,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
         updateSelectionTextPosition();
 
+        if (drawBackground && EdgeMarks.isDeleted(currentAccount, currentMessageObject)) {
+            drawEdgeDeletedStripe(canvas);
+        }
+
         if (restoreToSponosoredAlpha != -1) {
             canvas.restoreToCount(restoreToSponosoredAlpha);
         }
@@ -23668,8 +23672,40 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
     }
 
-    public int getCurrentBackgroundLeft() {
-        if (currentBackgroundDrawable == null) {
+    // EdgeGram: accent stripe on the left inside the bubble of a kept deleted message
+    private final Paint edgeStripePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF edgeStripeRect = new RectF();
+
+    /**
+     * Draws the mark-colored stripe along the inner left edge of the bubble. The color comes from the
+     * "deleted" mark setting, the size from the design: 3dp wide, 2dp corners, 6dp clear of the edges.
+     */
+    private void drawEdgeDeletedStripe(Canvas canvas) {
+        if (currentMessageObject == null || currentBackgroundDrawable == null) {
+            return;
+        }
+        final android.graphics.Rect bounds = currentBackgroundDrawable.getBounds();
+        if (bounds.width() <= 0 || bounds.height() <= 0) {
+            return;
+        }
+        final float top = bounds.top + dp(6);
+        final float bottom = bounds.bottom - dp(6);
+        if (bottom - top < dp(4)) {
+            return;
+        }
+        final float width = dp(3);
+        float left;
+        if (LocaleController.isRTL) {
+            left = bounds.right - dp(4) - width;
+        } else {
+            left = bounds.left + dp(4);
+        }
+        edgeStripeRect.set(left, top, left + width, bottom);
+        edgeStripePaint.setColor(EdgeConfig.getMarkColor());
+        canvas.drawRoundRect(edgeStripeRect, dp(2), dp(2), edgeStripePaint);
+    }
+
+    public int getCurrentBackgroundLeft() {        if (currentBackgroundDrawable == null) {
             return 0;
         }
         int left = currentBackgroundDrawable.getBounds().left;

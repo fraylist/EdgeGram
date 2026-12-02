@@ -602,6 +602,17 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     private int timeTop;
     private StaticLayout timeLayout;
 
+    // EdgeGram: small grey counter of kept deleted messages next to the time
+    private StaticLayout edgeDeletedLayout;
+    private final TextPaint edgeDeletedTextPaint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
+    private final Paint edgeDeletedBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private int edgeDeletedLeft;
+    private int edgeDeletedWidth;
+    private int edgeDeletedHeight;
+    /** Count that the last layout was built for: -2 not read, -1 still loading. */
+    private int edgeDeletedBuiltCount = -2;
+    private int edgeDeletedTimeOffset;
+
     private int lock2Left;
 
     private boolean promoDialog;
@@ -1028,6 +1039,58 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         if (botVerification != null && attachedToWindow) {
             botVerification.attach();
         }
+    }
+
+    /**
+     * EdgeGram: places the grey "kept deleted messages" counter just left of the time.
+     * Geometry only — the paint colours are set in onDraw, so a theme switch does not need a re-measure.
+     */
+    private void buildEdgeDeletedCounter(int timeLeftOffset) {
+        edgeDeletedLayout = null;
+        edgeDeletedWidth = 0;
+        edgeDeletedHeight = 0;
+        edgeDeletedLeft = 0;
+        edgeDeletedTimeOffset = timeLeftOffset;
+        if (!EdgeConfig.deletedCounter() || LocaleController.isRTL || currentDialogFolderId != 0 || !isDialogCell || currentDialogId == 0) {
+            edgeDeletedBuiltCount = -2;
+            return;
+        }
+        final int count = org.telegram.messenger.EdgeStore.getDeletedCount(currentAccount, currentDialogId);
+        edgeDeletedBuiltCount = count;
+        if (count <= 0) {
+            return;
+        }
+        layoutEdgeDeletedCounter(count);
+    }
+
+    /** Chip geometry for a concrete count. Safe to call from onDraw: it only touches the chip fields. */
+    private void layoutEdgeDeletedCounter(int count) {
+        final String text = count > 99 ? "99+" : String.valueOf(count);
+        edgeDeletedTextPaint.setTextSize(dp(11));
+        edgeDeletedTextPaint.setTypeface(AndroidUtilities.getTypeface("fonts/rmedium.ttf"));
+        edgeDeletedHeight = dp(14);
+        final int textWidth = (int) Math.ceil(edgeDeletedTextPaint.measureText(text));
+        edgeDeletedWidth = Math.max(dp(15), textWidth + dp(8));
+        edgeDeletedLayout = new StaticLayout(text, edgeDeletedTextPaint, edgeDeletedWidth, Layout.Alignment.ALIGN_CENTER, 1.0f, 0.0f, false);
+        placeEdgeDeletedCounter();
+    }
+
+    /**
+     * Horizontal position of the counter: as close to the time as possible, but always clear of the
+     * unread badge, the clock and the outgoing checks.
+     */
+    private void placeEdgeDeletedCounter() {
+        int right = timeLayout != null ? timeLeft - edgeDeletedTimeOffset - dp(4) : getMeasuredWidth() - dp(15);
+        if (drawCount) {
+            right = Math.min(right, countLeft - dp(4));
+        }
+        if (drawClock) {
+            right = Math.min(right, clockDrawLeft - dp(4));
+        }
+        if (drawCheck2) {
+            right = Math.min(right, (drawCheck1 ? checkDrawLeft : checkDrawLeft1) - dp(4));
+        }
+        edgeDeletedLeft = Math.max(dp(4), right - edgeDeletedWidth);
     }
 
     @Override
@@ -2431,6 +2494,10 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             if (LocaleController.isRTL) {
                 nameLeft += namePaddingEnd;
             }
+        }
+        buildEdgeDeletedCounter(timeLeftOffset);
+        if (edgeDeletedLayout != null) {
+            nameWidth -= edgeDeletedWidth + dp(4);
         }
         try {
             int ellipsizeWidth = nameWidth - dp(12);
@@ -4247,6 +4314,39 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 if (updateTextColor) {
                     timeLayout.getPaint().setColor(tpColor);
                 }
+                canvas.restore();
+            }
+
+            if (currentDialogFolderId == 0 && isDialogCell && currentDialogId != 0) {
+                if (EdgeConfig.deletedCounter()) {
+                    // the count is read on a background queue and may arrive after the row was built
+                    final int knownCount = org.telegram.messenger.EdgeStore.getDeletedCount(currentAccount, currentDialogId);
+                    if (knownCount != edgeDeletedBuiltCount) {
+                        edgeDeletedBuiltCount = knownCount;
+                        if (knownCount > 0) {
+                            layoutEdgeDeletedCounter(knownCount);
+                        } else {
+                            edgeDeletedLayout = null;
+                        }
+                    }
+                } else {
+                    edgeDeletedLayout = null;
+                }
+                if (edgeDeletedLayout != null) {
+                    placeEdgeDeletedCounter();
+                }
+            }
+
+            if (edgeDeletedLayout != null && currentDialogFolderId == 0) {
+                final int grey = Theme.getColor(Theme.key_chats_nameMessage_threeLines, resourcesProvider);
+                edgeDeletedBgPaint.setColor(ColorUtils.setAlphaComponent(grey, 42));
+                edgeDeletedTextPaint.setColor(ColorUtils.setAlphaComponent(grey, 235));
+                canvas.save();
+                canvas.translate(edgeDeletedLeft, timeTop + (timeLayout != null ? (timeLayout.getHeight() - edgeDeletedHeight) / 2f : 0));
+                rect.set(0, 0, edgeDeletedWidth, edgeDeletedHeight);
+                canvas.drawRoundRect(rect, edgeDeletedHeight / 2f, edgeDeletedHeight / 2f, edgeDeletedBgPaint);
+                canvas.translate(0, (edgeDeletedHeight - edgeDeletedLayout.getHeight()) / 2f);
+                edgeDeletedLayout.draw(canvas);
                 canvas.restore();
             }
 

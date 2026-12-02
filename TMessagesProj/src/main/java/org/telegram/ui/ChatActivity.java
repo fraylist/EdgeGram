@@ -23165,6 +23165,10 @@ public class ChatActivity extends BaseFragment implements
         } else if (id == NotificationCenter.edgeMessagesDeleted) {
             long did = (Long) args[0];
             ArrayList<Integer> mids = (ArrayList<Integer>) args[1];
+            if (did == dialog_id) {
+                // the user is looking at this chat right now, so nothing new stays unread
+                org.telegram.messenger.EdgeStore.getInstance(currentAccount).markDeletedRead(dialog_id);
+            }
             if (did == dialog_id && mids != null && chatAdapter != null) {
                 for (int mid : mids) {
                     MessageObject msg = messagesDict[0].get(mid);
@@ -30745,6 +30749,8 @@ public class ChatActivity extends BaseFragment implements
     public void onResume() {
         super.onResume();
         updateSnowflakes();
+        // EdgeGram: the chat is on screen, so the kept deleted messages in it are no longer "unread"
+        org.telegram.messenger.EdgeStore.getInstance(currentAccount).markDeletedRead(dialog_id);
         if (contentView != null) {
             EdgeChatLock.apply(this, contentView, currentAccount, dialog_id, null);
         }

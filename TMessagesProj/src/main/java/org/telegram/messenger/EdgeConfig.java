@@ -157,6 +157,7 @@ public class EdgeConfig {
     public static final String SAVE_READ_DATE = "saveReadDate";
     public static final String SAVE_LAST_SEEN = "saveLastSeen";
     public static final String DIM_DELETED = "dimDeleted";
+    public static final String DELETED_COUNTER = "deletedCounter";
     public static final String LOCAL_PREMIUM = "localPremium";
     public static final String NO_COLORED_REPLIES = "noColoredReplies";
     public static final String KEEP_ALIVE = "keepAlive";
@@ -179,6 +180,9 @@ public class EdgeConfig {
     public static boolean sendSilent() { return get(SEND_SILENT, false); }
     public static boolean keepBots() { return get(KEEP_BOTS, true); }
     public static boolean dimDeleted() { return get(DIM_DELETED, true); }
+
+    /** Small grey counter of kept deleted messages next to the time in the chat list. Off by default. */
+    public static boolean deletedCounter() { return get(DELETED_COUNTER, false); }
     public static boolean localPremium() { return get(LOCAL_PREMIUM, false); }
     public static boolean noColoredReplies() { return get(NO_COLORED_REPLIES, false); }
 

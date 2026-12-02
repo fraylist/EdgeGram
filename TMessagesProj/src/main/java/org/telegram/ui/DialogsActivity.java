@@ -2822,6 +2822,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
             observersGroup
                 .add(NotificationCenter.dialogsNeedReload)
+                .add(NotificationCenter.edgeDeletedCountsLoaded)
                 .add(NotificationCenter.dialogFiltersUpdated)
                 .add(NotificationCenter.updateInterfaces)
                 .add(NotificationCenter.encryptedChatUpdated)
@@ -10541,6 +10542,22 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         } else if (id == NotificationCenter.closeSearchByActiveAction) {
             if (actionBar != null) {
                 actionBar.closeSearchField();
+            }
+        } else if (id == NotificationCenter.edgeDeletedCountsLoaded) {
+            // repaint the visible rows so the "deleted" counters show up without a rebuild
+            if (viewPages != null) {
+                for (int c = 0; c < viewPages.length; c++) {
+                    final RecyclerListView list = viewPages[c].listView;
+                    if (list == null) {
+                        continue;
+                    }
+                    for (int a = 0; a < list.getChildCount(); a++) {
+                        final View child = list.getChildAt(a);
+                        if (child != null) {
+                            child.invalidate();
+                        }
+                    }
+                }
             }
         } else if (id == NotificationCenter.proxySettingsChanged) {
             updateProxyButton(false, false);
