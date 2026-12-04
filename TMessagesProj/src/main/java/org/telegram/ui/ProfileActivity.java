@@ -11738,7 +11738,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     if (userInfo != null && userInfo.stars_rating != null && userInfo.stars_rating.stars < 0) {
                         newString2 = getString(R.string.StarRatingLevelNegative).toLowerCase(Locale.ROOT);
                     } else {
-                        newString2 = LocaleController.getString(R.string.Online);
+                        newString2 = getEdgeSelfStatusString();
                     }
                 }
             } else if (user.id == UserObject.VERIFY) {
@@ -11900,7 +11900,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     if (userInfo != null && userInfo.stars_rating != null && userInfo.stars_rating.stars < 0) {
                         newString2 = getString(R.string.StarRatingLevelNegative).toLowerCase(Locale.ROOT);
                     } else {
-                        newString2 = LocaleController.getString(R.string.Online);
+                        newString2 = getEdgeSelfStatusString();
                     }
                 }
                 photoDescriptionText = LocaleController.getString(R.string.FallbackTooltip);
@@ -15967,6 +15967,22 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     /** Shown instead of the status while the expanded avatar is a custom or a fallback photo. */
     private CharSequence photoDescriptionText;
     private boolean showPhotoDescription;
+
+    /**
+     * EdgeGram: with "always offline" on, the server never sees us online, so our own profile must not
+     * claim "online" either: it shows the same last seen line other people see.
+     */
+    private String getEdgeSelfStatusString() {
+        if (EdgeConfig.ghostOffline()) {
+            int since = EdgeConfig.getGhostOfflineSince();
+            if (since <= 0) {
+                since = (int) (System.currentTimeMillis() / 1000);
+                EdgeConfig.setGhostOfflineSince(since);
+            }
+            return LocaleController.formatDateOnline(since, null);
+        }
+        return LocaleController.getString(R.string.Online);
+    }
 
     private void updateOnlineText(boolean animated) {
         if (onlineTextView == null) {

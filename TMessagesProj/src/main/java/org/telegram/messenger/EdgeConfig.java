@@ -61,6 +61,7 @@ public class EdgeConfig {
     public static final String GHOST_READ = "ghostRead";
     public static final String GHOST_TYPING = "ghostTyping";
     public static final String GHOST_OFFLINE = "ghostOffline";
+    public static final String GHOST_OFFLINE_SINCE = "ghostOfflineSince";
     public static final String ALLOW_RESTRICTED = "allowRestricted";
     public static final String NO_ADS = "noAds";
     public static final String HD_PHOTOS = "hdPhotos";
@@ -83,6 +84,15 @@ public class EdgeConfig {
 
     public static boolean ghostOffline() {
         return get(GHOST_OFFLINE, false);
+    }
+
+    /** Unix time when "always offline" was switched on: the last moment the server could see us online. */
+    public static int getGhostOfflineSince() {
+        return getInt(GHOST_OFFLINE_SINCE, 0);
+    }
+
+    public static void setGhostOfflineSince(int time) {
+        putInt(GHOST_OFFLINE_SINCE, Math.max(0, time));
     }
 
     public static boolean allowRestricted() {
@@ -593,9 +603,16 @@ public class EdgeConfig {
         return false;
     }
 
+    /** When set, tr() ignores the UI language and always returns this one ("en"/"ru"). Used to index the settings search. */
+    public static volatile String trLocaleOverride;
+
     /** Returns the Russian text for Russian UI language and the English one otherwise. */
     public static String tr(String en, String ru) {
         try {
+            final String forced = trLocaleOverride;
+            if (forced != null) {
+                return "ru".equals(forced) ? ru : en;
+            }
             Locale l = LocaleController.getInstance().getCurrentLocale();
             if (l == null) {
                 l = Locale.getDefault();
