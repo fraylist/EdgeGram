@@ -17563,7 +17563,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
         updateSelectionTextPosition();
 
-        if (drawBackground && EdgeMarks.isDeleted(currentAccount, currentMessageObject)) {
+        if (drawBackground && (currentPosition == null || currentPosition.minX == 0) && edgeDeletedForStripe()) {
             drawEdgeDeletedStripe(canvas);
         }
 
@@ -23677,8 +23677,27 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     private final RectF edgeStripeRect = new RectF();
 
     /**
+     * True when the message (or any message of its album) is kept as deleted. Albums are stored per message,
+     * so one deleted photo must mark the whole group.
+     */
+    private boolean edgeDeletedForStripe() {
+        if (EdgeMarks.isDeleted(currentAccount, currentMessageObject)) {
+            return true;
+        }
+        if (currentMessagesGroup != null && currentMessagesGroup.messages != null) {
+            for (int a = 0, n = currentMessagesGroup.messages.size(); a < n; a++) {
+                if (EdgeMarks.isDeleted(currentAccount, currentMessagesGroup.messages.get(a))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
      * Draws the mark-colored stripe along the inner left edge of the bubble. The color comes from the
      * "deleted" mark setting, the size from the design: 3dp wide, 2dp corners, 6dp clear of the edges.
+     * Called only for cells that sit on the left edge of the message, so an album gets one stripe, not one per tile.
      */
     private void drawEdgeDeletedStripe(Canvas canvas) {
         if (currentMessageObject == null || currentBackgroundDrawable == null) {
