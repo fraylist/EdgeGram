@@ -22,6 +22,21 @@ public class EdgeChangelog {
     }
 
     public static final Entry[] ENTRIES = new Entry[]{
+            new Entry(73239, "13.2.2 r23",
+                    new String[]{
+                            "Settings search that finds both Russian and English names",
+                            "Foldable setting groups with a counter and a switch for the whole group",
+                            "Chat diary in HTML: all saved deleted messages and edits in one file",
+                            "The deleted stripe no longer repeats on every album tile",
+                            "Your own profile shows the last seen time when ghost mode is on"
+                    },
+                    new String[]{
+                            "Поиск по настройкам — ищет и по русским, и по английским названиям",
+                            "Сворачиваемые группы настроек со счётчиком и тумблером на всю группу",
+                            "Дневник чатов в HTML: все сохранённые удалёнки и правки одним файлом",
+                            "Полоса у удалёнок больше не повторяется на каждой плитке альбома",
+                            "Свой профиль показывает время последнего визита, когда включён призрак"
+                    }),
             new Entry(73229, "13.2.2 r22",
                     new String[]{
                             "Deleted messages get a colored stripe on the left inside the bubble",
