@@ -430,6 +430,9 @@ public class EdgeDeletedActivity extends UniversalFragment {
             final int index = item.id - ID_ROW_BASE;
             if (index >= 0 && index < rows.size()) {
                 final EdgeStore.Hit h = rows.get(index);
+                if (org.telegram.messenger.DialogObject.isEncryptedDialog(h.uid)) {
+                    return;
+                }
                 presentFragment(ChatActivity.of(h.uid, h.mid));
             }
         }
