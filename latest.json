@@ -1,15 +1,15 @@
 {
-  "versionCode": 73229,
-  "versionName": "13.2.2 r22",
-  "changelog": "• Удалённые сообщения помечены цветной полосой слева в пузыре, цвет — из настройки метки\n• Счётчик непрочитанных удалёнок у времени в списке чатов (включается в «Вид и приватность»)\n• Счётчик гаснет, когда чат прочитан",
+  "versionCode": 73239,
+  "versionName": "13.2.2 r23",
+  "changelog": "• Поиск по настройкам — ищет и по русским, и по английским названиям\n• Сворачиваемые группы настроек со счётчиком «2 из 2» и тумблером на всю группу\n• Дневник чатов в HTML — все сохранённые удалёнки и правки одним файлом\n• Полоса у удалёнок больше не дублируется в альбомах\n• Свой профиль не показывает «онлайн», когда включён призрак",
   "force": false,
   "minVersion": 73120,
   "arm64": {
-    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r22/EdgeGram-13.2.2-r22-arm64.apk",
-    "sha256": "1fd0c2b659643d9514d4bcef6152c22b867acec6b57974aa63b7c2adad835f40"
+    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r23/EdgeGram-13.2.2-r23-arm64.apk",
+    "sha256": "75eca4736644a0cbb631156586d0ddadeb9a2e14507e6e73de0b22eff2a10059"
   },
   "universal": {
-    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r22/EdgeGram-13.2.2-r22-universal.apk",
-    "sha256": "fc6696c15d9bd6044fe9b5a01e56380baa1a4299c65e50681a7793cd132ed48e"
+    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r23/EdgeGram-13.2.2-r23-universal.apk",
+    "sha256": "562023cf87048883a21ceecc5bee2a79f0893bfa8af86e60ccfa43c29360a1af"
   }
 }
