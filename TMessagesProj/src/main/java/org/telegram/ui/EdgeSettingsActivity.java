@@ -102,6 +102,7 @@ public class EdgeSettingsActivity extends UniversalFragment {
     private static final int ID_BACKUP_EXPORT = 47;
     private static final int ID_BACKUP_IMPORT = 48;
     private static final int ID_DIARY = 79;
+    private static final int ID_ALL_DELETED = 80;
     private static final int REQ_BACKUP_EXPORT = 4201;
     private static final int REQ_BACKUP_IMPORT = 4202;
     private static final int REQ_DIARY = 4203;
@@ -699,6 +700,8 @@ public class EdgeSettingsActivity extends UniversalFragment {
                 t("Remembers the last exact time you saw a person online and shows it as approximate when their status is hidden", "Запоминает последнее точное время, когда вы видели человека в сети, и показывает его как примерное, если статус скрыт"), EdgeConfig.get(EdgeConfig.SAVE_LAST_SEEN, true)));
         items.add(UItem.asShadow(null));
         items.add(UItem.asButton(ID_HIDDEN_SEARCH, t("What was hidden from me", "Скрытое от меня"), t("Search", "Поиск")));
+        items.add(UItem.asButton(ID_ALL_DELETED, t("All deleted", "Все удалёнки"),
+                t("Everything kept, across all chats", "Всё сохранённое по всем чатам")));
         items.add(UItem.asButton(ID_DIARY, t("Diary in HTML", "Дневник в HTML"),
                 t("All deleted messages and edits in one file", "Все удалёнки и правки одним файлом")));
         items.add(UItem.asButton(ID_STATS, t("Storage", "Хранилище"), statsText()));
@@ -1629,6 +1632,10 @@ public class EdgeSettingsActivity extends UniversalFragment {
                 intent.setType("text/html");
                 intent.putExtra(android.content.Intent.EXTRA_TITLE, EdgeDiary.suggestedFileName());
                 startActivityForResult(intent, REQ_DIARY);
+                return;
+            }
+            case ID_ALL_DELETED: {
+                presentFragment(new EdgeDeletedActivity());
                 return;
             }
             case ID_WAKE_LOCK: {
