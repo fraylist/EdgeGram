@@ -101,12 +101,22 @@ public class EdgeSettingsActivity extends UniversalFragment {
     private static final int ID_KEPT_DIALOGS = 76;
     private static final int ID_BACKUP_EXPORT = 47;
     private static final int ID_BACKUP_IMPORT = 48;
+    private static final int ID_DIARY = 79;
     private static final int REQ_BACKUP_EXPORT = 4201;
     private static final int REQ_BACKUP_IMPORT = 4202;
+    private static final int REQ_DIARY = 4203;
 
     private final int page;
     private android.widget.EditText lockSearch;
     private String lockQuery = "";
+    private android.widget.EditText settingsSearch;
+    private android.widget.LinearLayout settingsSearchHolder;
+    private String settingsQuery = "";
+    private boolean searchFocusPending;
+    /** Flat index of every setting in both languages, built once from the real pages. */
+    private static ArrayList<SearchEntry> searchIndex;
+    private static final int ID_SEARCH_RESULT_BASE = 2000;
+    private static final int ID_GROUP_BASE = 3000;
     private PaletteView palette;
     private EdgePreviewView chatPreview;
     private EdgePreviewView listPreview;
@@ -151,7 +161,12 @@ public class EdgeSettingsActivity extends UniversalFragment {
 
     @Override
     protected CharSequence getTitle() {
-        switch (page) {
+        final CharSequence title = pageTitle(page);
+        return title != null ? title : "EdgeGram";
+    }
+
+    private static CharSequence pageTitle(int p) {
+        switch (p) {
             case PAGE_GHOST:
                 return t("Ghost mode", "Режим призрака");
             case PAGE_SPY:
@@ -171,12 +186,184 @@ public class EdgeSettingsActivity extends UniversalFragment {
             case PAGE_LOCKED_CHATS:
                 return t("Chats with fingerprint", "Чаты с отпечатком");
             default:
-                return "EdgeGram";
+                return null;
         }
     }
 
     private static String t(String en, String ru) {
         return EdgeConfig.tr(en, ru);
+    }
+
+    private void rebuildList() {
+        if (listView != null && listView.adapter != null) {
+            listView.adapter.update(true);
+        }
+    }
+
+    /** True while the search index walks the pages: every group is treated as expanded then. */
+    private static boolean searchIndexBuilding;
+
+    private boolean isGroupExpanded(String key) {
+        if (searchIndexBuilding) {
+            return true;
+        }
+        return org.telegram.messenger.EdgeConfig.get("edge_group_" + key, true);
+    }
+
+    /** Members of each collapsible group, kept for the search index and future use. */
+    private static final java.util.HashMap<Integer, int[]> groupMembers = new java.util.HashMap<>();
+    private static final java.util.HashMap<Integer, String> groupKeys = new java.util.HashMap<>();
+
+    /**
+     * One card of related settings: a row that opens or hides its members, with a "1 of 2" counter.
+     * Telegram's own expandable-switch cell merges the switch and the arrow into a single touch zone,
+     * so a group header here is a plain row: tap it to fold or unfold. A group of one setting is not
+     * worth folding and stays flat.
+     */
+    private void addGroup(ArrayList<UItem> items, int groupId, String key, String title, ArrayList<UItem> members) {
+        if (members.size() < 2) {
+            items.addAll(members);
+            items.add(UItem.asShadow(null));
+            return;
+        }
+        final boolean expanded = isGroupExpanded(key);
+        int on = 0;
+        final int[] ids = new int[members.size()];
+        for (int i = 0; i < members.size(); i++) {
+            ids[i] = members.get(i).id;
+            if (members.get(i).checked) {
+                on++;
+            }
+        }
+        groupMembers.put(groupId, ids);
+        groupKeys.put(groupId, key);
+        final boolean allOn = on == members.size();
+        final UItem header = UItem.asExpandableSwitch(ID_GROUP_BASE + groupId, title,
+                t(on + " of " + members.size(), on + " из " + members.size()));
+        header.setChecked(allOn);
+        header.collapsed = !expanded;
+        // tapping the switch turns the whole group on or off, tapping the title folds it
+        header.clickCallback = v -> {
+            final int[] membersIds = groupMembers.get(groupId);
+            if (membersIds != null) {
+                final boolean target = !allOn;
+                for (int i = 0; i < membersIds.length; i++) {
+                    setItemValue(membersIds[i], target);
+                }
+                refreshViews();
+            }
+        };
+        items.add(header);
+        if (expanded) {
+            for (int i = 0; i < members.size(); i++) {
+                items.add(members.get(i));
+            }
+        }
+        items.add(UItem.asShadow(null));
+    }
+    /** Switches one setting by its row id: the master switch of a group uses this for its members. */
+    private void setItemValue(int id, boolean v) {
+        switch (id) {
+            case ID_KEEP_DELETED:
+                org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.KEEP_DELETED, v);
+                break;
+            case ID_KEEP_EDITS:
+                org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.KEEP_EDITS, v);
+                break;
+            case ID_GHOST_READ:
+                org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.GHOST_READ, v);
+                break;
+            case ID_GHOST_ON_ACTION:
+                org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.GHOST_ON_ACTION, v);
+                break;
+            case ID_GHOST_TYPING:
+                org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.GHOST_TYPING, v);
+                break;
+            case ID_GHOST_OFFLINE:
+                org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.GHOST_OFFLINE, v);
+                org.telegram.messenger.EdgeConfig.setGhostOfflineSince(v ? (int) (System.currentTimeMillis() / 1000) : 0);
+                break;
+            case ID_GHOST_STORIES:
+                org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.GHOST_STORIES, v);
+                break;
+            case ID_SEND_SILENT:
+                org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.SEND_SILENT, v);
+                break;
+            case ID_LAST_SEEN:
+                org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.SAVE_LAST_SEEN, v);
+                break;
+            case ID_DIM:
+                org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.DIM_DELETED, v);
+                break;
+            case ID_SHOW_USER_ID:
+                org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.SHOW_USER_ID, v);
+                break;
+            case ID_LOCAL_PREMIUM:
+                org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.LOCAL_PREMIUM, v);
+                break;
+            case ID_RESTRICTED:
+                org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.ALLOW_RESTRICTED, v);
+                break;
+            case ID_NO_ADS:
+                org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.NO_ADS, v);
+                break;
+            case ID_HD:
+                org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.HD_PHOTOS, v);
+                break;
+            case ID_SECRET:
+                org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.SECRET_FREE, v);
+                break;
+            case ID_TTL:
+                org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.KEEP_TTL, v);
+                break;
+            case ID_HIDE_PHONE:
+                org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.HIDE_PHONE, v);
+                break;
+            case ID_HIDE_STORIES:
+                org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.HIDE_STORIES, v);
+                break;
+            case ID_HIDE_PREMIUM:
+                org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.HIDE_PREMIUM, v);
+                break;
+            case ID_IOS_PANEL:
+                org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.IOS_PANEL, v);
+                break;
+            case ID_SNOW:
+                org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.SNOWFLAKES, v);
+                break;
+            case ID_TIME_SECONDS:
+                org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.TIME_SECONDS, v);
+                break;
+            case ID_NO_ROUNDING:
+                org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.NO_ROUNDING, v);
+                break;
+            case ID_STICKER_TIME:
+                org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.STICKER_NO_TIME, v);
+                break;
+            case ID_KB_SCROLL:
+                org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.HIDE_KEYBOARD_SCROLL, v);
+                break;
+            case ID_GLASS:
+                org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.GLASS_STROKE, v);
+                break;
+            case ID_GOOEY:
+                org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.GOOEY_AVATAR, v);
+                break;
+            case ID_BOTTOM_TABS:
+                org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.HIDE_BOTTOM_TABS, v);
+                break;
+            case ID_KEEP_DIALOGS:
+                org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.KEEP_DIALOGS, v);
+                break;
+            case ID_PIN_SCRAMBLE:
+                org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.PIN_SCRAMBLE, v);
+                break;
+            case ID_DELETED_COUNTER:
+                org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.DELETED_COUNTER, v);
+                org.telegram.messenger.NotificationCenter.getInstance(currentAccount).postNotificationName(
+                        org.telegram.messenger.NotificationCenter.edgeDeletedCountsLoaded);
+                break;
+        }
     }
 
     private static UItem section(int page, IconBackgroundColors c, int icon, String title, String sub) {
@@ -191,7 +378,12 @@ public class EdgeSettingsActivity extends UniversalFragment {
 
     @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
-        switch (page) {
+        fillItemsForPage(page, items);
+    }
+
+    /** Same content as fillItems, but for any page: the settings search walks all pages this way. */
+    private void fillItemsForPage(int p, ArrayList<UItem> items) {
+        switch (p) {
             case PAGE_GHOST:
                 fillGhost(items);
                 break;
@@ -225,6 +417,11 @@ public class EdgeSettingsActivity extends UniversalFragment {
     }
 
     private void fillMain(ArrayList<UItem> items) {
+        addSettingsSearch(items);
+        if (!settingsQuery.isEmpty()) {
+            fillSettingsSearchResults(items);
+            return;
+        }
         items.add(UItem.asHeader(t("Privacy", "Приватность")));
         items.add(section(PAGE_GHOST, IconBackgroundColors.PURPLE, R.drawable.settings_privacy, t("Ghost mode", "Режим призрака"),
                 t("Don't read, don't type, stay offline", "Не читать, не печатать, быть не в сети")));
@@ -258,21 +455,231 @@ public class EdgeSettingsActivity extends UniversalFragment {
 
     private void fillGhost(ArrayList<UItem> items) {
         items.add(UItem.asHeader(t("Ghost mode", "Режим призрака")));
-        items.add(check(ID_GHOST_READ, t("Don't mark as read", "Не отмечать прочитанным"),
+
+        final ArrayList<UItem> unread = new ArrayList<>();
+        unread.add(check(ID_GHOST_READ, t("Don't mark as read", "Не отмечать прочитанным"),
                 t("Others do not see that you read their messages", "Собеседники не видят, что вы прочитали сообщение"), EdgeConfig.ghostRead()));
-        items.add(check(ID_GHOST_ON_ACTION, t("Read on action", "Читать при действиях"),
+        unread.add(check(ID_GHOST_ON_ACTION, t("Read on action", "Читать при действиях"),
                 t("When you send a message, the chat is marked as read automatically", "При отправке сообщения чат автоматически отмечается прочитанным"), EdgeConfig.ghostOnAction()));
-        items.add(UItem.asShadow(null));
-        items.add(check(ID_GHOST_TYPING, t("Hide typing", "Скрывать набор текста"),
+        addGroup(items, 0, "ghost_unread", t("Read receipts", "Нечиталка"), unread);
+
+        final ArrayList<UItem> ghost = new ArrayList<>();
+        ghost.add(check(ID_GHOST_TYPING, t("Hide typing", "Скрывать набор текста"),
                 t("The \"typing\" status is not sent", "Статус «печатает» не отправляется"), EdgeConfig.ghostTyping()));
-        items.add(check(ID_GHOST_OFFLINE, t("Always offline", "Всегда не в сети"),
+        ghost.add(check(ID_GHOST_OFFLINE, t("Always offline", "Всегда не в сети"),
                 t("Your online status is never sent", "Статус «в сети» не отправляется"), EdgeConfig.ghostOffline()));
+        addGroup(items, 1, "ghost_presence", t("Ghost", "Призрак"), ghost);
+
         items.add(check(ID_GHOST_STORIES, t("Silent stories", "Тихие истории"),
                 t("Stories are watched without a view mark", "Истории просматриваются без отметки о просмотре"), EdgeConfig.ghostStories()));
         items.add(UItem.asShadow(null));
         items.add(check(ID_SEND_SILENT, t("Send without sound", "Отправлять без звука"),
                 t("All your messages are sent silently by default", "Все ваши сообщения по умолчанию уходят без звука"), EdgeConfig.sendSilent()));
         items.add(UItem.asShadow(t("Without \"Read on action\" you stay unseen even after replying.", "Без «Читать при действиях» вы остаётесь непрочитавшим даже после ответа.")));
+    }
+
+    /** One setting as seen by the search: both languages, the page it lives on. */
+    private static class SearchEntry {
+        final int page;
+        String enTitle = "", ruTitle = "", enSub = "", ruSub = "";
+
+        SearchEntry(int page) {
+            this.page = page;
+        }
+
+        boolean matches(String q) {
+            return contains(enTitle, q) || contains(ruTitle, q) || contains(enSub, q) || contains(ruSub, q);
+        }
+
+        CharSequence title() {
+            return t(enTitle, ruTitle);
+        }
+
+        CharSequence section() {
+            final CharSequence name = pageTitle(page);
+            return name == null ? "EdgeGram" : name;
+        }
+
+        private static boolean contains(String s, String q) {
+            return s != null && s.length() > 0 && s.toLowerCase(java.util.Locale.ROOT).contains(q);
+        }
+    }
+
+    private void addSettingsSearch(ArrayList<UItem> items) {
+        final Context ctx = getParentActivity() != null ? getParentActivity() : getContext();
+        if (ctx == null) {
+            return;
+        }
+        if (settingsSearch == null) {
+            // same look as Telegram's own settings rows: card background, muted icon and placeholder
+            final boolean dark = org.telegram.ui.ActionBar.Theme.isCurrentThemeDark();
+            int hintColor = org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhiteGrayText2);
+            int textColor = org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhiteBlackText);
+            int iconColor = hintColor;
+            if (hintColor == 0) {
+                hintColor = dark ? 0xFF8A97A3 : 0xFF7A848E;
+            }
+            if (textColor == 0) {
+                textColor = dark ? 0xFFFFFFFF : 0xFF000000;
+            }
+            if (iconColor == 0) {
+                iconColor = hintColor;
+            }
+            final android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+            bg.setCornerRadius(AndroidUtilities.dp(18));
+            int cardColor = org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhite);
+            if (cardColor == 0) {
+                cardColor = dark ? 0xFF1C1F24 : 0xFFFFFFFF;
+            }
+            bg.setColor(cardColor);
+
+            final android.widget.LinearLayout box = new android.widget.LinearLayout(ctx);
+            box.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+            box.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            box.setBackground(bg);
+            box.setPadding(AndroidUtilities.dp(14), 0, AndroidUtilities.dp(14), 0);
+
+            final android.widget.ImageView icon = new android.widget.ImageView(ctx);
+            icon.setImageResource(R.drawable.msg_search);
+            icon.setColorFilter(iconColor);
+            android.widget.LinearLayout.LayoutParams ip = new android.widget.LinearLayout.LayoutParams(AndroidUtilities.dp(20), AndroidUtilities.dp(20));
+            ip.rightMargin = AndroidUtilities.dp(10);
+            box.addView(icon, ip);
+
+            settingsSearch = new android.widget.EditText(ctx);
+            settingsSearch.setSingleLine(true);
+            settingsSearch.setBackground(null);
+            settingsSearch.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 15);
+            settingsSearch.setHint(t("Search settings", "Поиск по настройкам"));
+            settingsSearch.setHintTextColor(hintColor);
+            settingsSearch.setTextColor(textColor);
+            settingsSearch.setPadding(0, 0, 0, 0);
+            settingsSearch.setText(settingsQuery);
+            box.addView(settingsSearch, new android.widget.LinearLayout.LayoutParams(0, AndroidUtilities.dp(48), 1f));
+            settingsSearchHolder = box;
+
+            settingsSearch.addTextChangedListener(new android.text.TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+                }
+
+                @Override
+                public void onTextChanged(CharSequence s, int start, int before, int count) {
+                }
+
+                @Override
+                public void afterTextChanged(android.text.Editable e) {
+                    final String q = e.toString().trim();
+                    if (!q.equals(settingsQuery)) {
+                        settingsQuery = q;
+                        searchFocusPending = true;
+                        rebuildList();
+                    }
+                }
+            });
+        }
+        items.add(UItem.asCustom(settingsSearchHolder, 62));
+        items.add(UItem.asShadow(null));
+        if (searchFocusPending) {
+            searchFocusPending = false;
+            final android.widget.EditText field = settingsSearch;
+            field.post(() -> {
+                if (field.isAttachedToWindow()) {
+                    field.requestFocus();
+                    field.setSelection(field.getText().length());
+                    AndroidUtilities.showKeyboard(field);
+                }
+            });
+        }
+    }
+
+    private void fillSettingsSearchResults(ArrayList<UItem> items) {
+        ensureSearchIndex();
+        final String q = settingsQuery.toLowerCase(java.util.Locale.ROOT);
+        int shown = 0;
+        if (searchIndex != null) {
+            for (int i = 0, n = searchIndex.size(); i < n && shown < 50; i++) {
+                final SearchEntry e = searchIndex.get(i);
+                if (!e.matches(q)) {
+                    continue;
+                }
+                items.add(UItem.asButton(ID_SEARCH_RESULT_BASE + i, e.title(), e.section()));
+                shown++;
+            }
+        }
+        if (shown == 0) {
+            items.add(UItem.asHeader(t("Nothing found", "Ничего не найдено")));
+        }
+        items.add(UItem.asShadow(null));
+    }
+
+    /** Walks every settings page twice, once per language, so the search answers in both. */
+    private void ensureSearchIndex() {
+        if (searchIndex != null) {
+            return;
+        }
+        final int[] pages = {PAGE_GHOST, PAGE_SPY, PAGE_CUSTOM, PAGE_SECRET, PAGE_LOOK, PAGE_TOOLS, PAGE_NOTIFY, PAGE_HIDDEN};
+        final ArrayList<SearchEntry> index = new ArrayList<>();
+        searchIndexBuilding = true;
+        try {
+            final java.util.HashMap<Integer, ArrayList<SearchEntry>> enPages = new java.util.HashMap<>();
+            EdgeConfig.trLocaleOverride = "en";
+            for (int p : pages) {
+                final ArrayList<UItem> pageItems = new ArrayList<>();
+                fillItemsForPage(p, pageItems);
+                final ArrayList<SearchEntry> entries = new ArrayList<>();
+                for (int i = 0, n = pageItems.size(); i < n; i++) {
+                    final SearchEntry e = toSearchEntry(p, pageItems.get(i));
+                    if (e != null) {
+                        entries.add(e);
+                    }
+                }
+                enPages.put(p, entries);
+            }
+            EdgeConfig.trLocaleOverride = "ru";
+            for (int p : pages) {
+                final ArrayList<UItem> pageItems = new ArrayList<>();
+                fillItemsForPage(p, pageItems);
+                final ArrayList<SearchEntry> entries = enPages.get(p);
+                int k = 0;
+                for (int i = 0, n = pageItems.size(); i < n; i++) {
+                    final UItem item = pageItems.get(i);
+                    if (!isIndexable(item)) {
+                        continue;
+                    }
+                    if (entries != null && k < entries.size()) {
+                        final SearchEntry e = entries.get(k);
+                        e.ruTitle = String.valueOf(item.text);
+                        e.ruSub = item.subtext == null ? "" : String.valueOf(item.subtext);
+                        index.add(e);
+                    }
+                    k++;
+                }
+            }
+        } catch (Throwable e) {
+            org.telegram.messenger.FileLog.e(e);
+        } finally {
+            EdgeConfig.trLocaleOverride = null;
+            searchIndexBuilding = false;
+        }
+        searchIndex = index;
+    }
+
+    private static boolean isIndexable(UItem item) {
+        return item != null && item.id > 0 && item.text != null
+                && !(item.id >= ID_OPEN_BASE && item.id < ID_OPEN_BASE + 20)
+                && !(item.id >= ID_SEARCH_RESULT_BASE);
+    }
+
+    private static SearchEntry toSearchEntry(int page, UItem item) {
+        if (!isIndexable(item)) {
+            return null;
+        }
+        final SearchEntry e = new SearchEntry(page);
+        e.enTitle = String.valueOf(item.text);
+        e.enSub = item.subtext == null ? "" : String.valueOf(item.subtext);
+        return e;
     }
 
     private void fillSpy(ArrayList<UItem> items) {
@@ -292,6 +699,8 @@ public class EdgeSettingsActivity extends UniversalFragment {
                 t("Remembers the last exact time you saw a person online and shows it as approximate when their status is hidden", "Запоминает последнее точное время, когда вы видели человека в сети, и показывает его как примерное, если статус скрыт"), EdgeConfig.get(EdgeConfig.SAVE_LAST_SEEN, true)));
         items.add(UItem.asShadow(null));
         items.add(UItem.asButton(ID_HIDDEN_SEARCH, t("What was hidden from me", "Скрытое от меня"), t("Search", "Поиск")));
+        items.add(UItem.asButton(ID_DIARY, t("Diary in HTML", "Дневник в HTML"),
+                t("All deleted messages and edits in one file", "Все удалёнки и правки одним файлом")));
         items.add(UItem.asButton(ID_STATS, t("Storage", "Хранилище"), statsText()));
         items.add(UItem.asButton(ID_CLEAR, t("Clear saved history", "Очистить сохранённую историю")));
         items.add(UItem.asShadow(t("Only messages already loaded on this device can be kept. Clearing removes the \"deleted\" marks and edit history.", "Сохраняются только сообщения, уже загруженные на это устройство. Очистка убирает метки «удалено» и историю правок.")));
@@ -304,6 +713,66 @@ public class EdgeSettingsActivity extends UniversalFragment {
         } catch (Throwable e) {
             return "";
         }
+    }
+
+    /** Gathers the saved history off the UI thread, resolves chat names on it, then writes the HTML file. */
+    private void exportDiary(final android.net.Uri uri) {
+        final android.content.Context ctx = getContext();
+        android.widget.Toast.makeText(ctx, t("Collecting the diary…", "Собираю дневник…"), android.widget.Toast.LENGTH_SHORT).show();
+        org.telegram.messenger.Utilities.globalQueue.postRunnable(() -> {
+            final ArrayList<org.telegram.messenger.EdgeStore.Hit> hits =
+                    org.telegram.messenger.EdgeStore.getInstance(currentAccount).search("", 0, 100000);
+            org.telegram.messenger.AndroidUtilities.runOnUIThread(() -> {
+                final java.util.HashMap<Long, String> names = new java.util.HashMap<>();
+                try {
+                    final org.telegram.messenger.MessagesController mc = org.telegram.messenger.MessagesController.getInstance(currentAccount);
+                    for (int i = 0, n = hits.size(); i < n; i++) {
+                        final long did = hits.get(i).uid;
+                        if (names.containsKey(did)) {
+                            continue;
+                        }
+                        String name = null;
+                        if (did > 0) {
+                            final org.telegram.tgnet.TLRPC.User user = mc.getUser(did);
+                            if (user != null) {
+                                name = org.telegram.messenger.ContactsController.formatName(user.first_name, user.last_name);
+                            }
+                        } else {
+                            final org.telegram.tgnet.TLRPC.Chat chat = mc.getChat(-did);
+                            if (chat != null) {
+                                name = chat.title;
+                            }
+                        }
+                        names.put(did, name);
+                    }
+                } catch (Throwable e) {
+                    org.telegram.messenger.FileLog.e(e);
+                }
+                org.telegram.messenger.Utilities.globalQueue.postRunnable(() -> {
+                    boolean ok = false;
+                    try {
+                        final String html = EdgeDiary.buildHtml(hits, names);
+                        java.io.OutputStream os = ctx.getContentResolver().openOutputStream(uri);
+                        if (os != null) {
+                            os.write(html.getBytes("UTF-8"));
+                            os.close();
+                            ok = true;
+                        }
+                    } catch (Throwable e) {
+                        org.telegram.messenger.FileLog.e(e);
+                    }
+                    final boolean written = ok;
+                    org.telegram.messenger.AndroidUtilities.runOnUIThread(() -> {
+                        if (ctx != null) {
+                            android.widget.Toast.makeText(ctx, written
+                                            ? t("Diary saved", "Дневник сохранён")
+                                            : t("Could not export", "Не удалось экспортировать"),
+                                    android.widget.Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                });
+            });
+        });
     }
 
     /** Repaints the live previews and rebuilds the list, so changes show immediately. */
@@ -488,17 +957,23 @@ public class EdgeSettingsActivity extends UniversalFragment {
                 t("Masks the number in settings and profile", "Скрывает номер в настройках и профиле"), EdgeConfig.hidePhone()));
         items.add(UItem.asShadow(null));
         items.add(UItem.asHeader(t("Interface", "Интерфейс")));
-        items.add(check(ID_HIDE_STORIES, t("Hide stories", "Скрывать истории"),
+        final ArrayList<UItem> hide = new ArrayList<>();
+        hide.add(check(ID_HIDE_STORIES, t("Hide stories", "Скрывать истории"),
                 t("Removes the stories row from the chat list", "Убирает ленту историй из списка чатов"), EdgeConfig.hideStories()));
-        items.add(check(ID_HIDE_PREMIUM, t("Hide Premium offers", "Скрывать предложения Premium"),
+        hide.add(check(ID_HIDE_PREMIUM, t("Hide Premium offers", "Скрывать предложения Premium"),
                 t("Removes Premium buttons and promos", "Убирает кнопки и рекламу Premium"), EdgeConfig.hidePremium()));
-        items.add(check(ID_IOS_PANEL, t("iOS-style input panel", "Панель ввода в стиле iOS"),
+        addGroup(items, 2, "look_hide", t("Hide", "Скрывать"), hide);
+
+        final ArrayList<UItem> look = new ArrayList<>();
+        look.add(check(ID_IOS_PANEL, t("iOS-style input panel", "Панель ввода в стиле iOS"),
                 t("Moves the attach button inside the field on the left. Takes effect when you reopen a chat",
                         "Переносит скрепку внутрь поля слева. Применяется при следующем открытии чата"), EdgeConfig.iosPanel()));
-        items.add(check(ID_SNOW, t("Snowflakes", "Снежинки"),
+        look.add(check(ID_SNOW, t("Snowflakes", "Снежинки"),
                 t("Snow falls over the chat list and chats", "Снег падает в списке чатов и в переписках"), EdgeConfig.snowflakes()));
-        items.add(check(ID_DELETED_COUNTER, t("Deleted counter in the chat list", "Счётчик удалёнок в списке чатов"),
+        look.add(check(ID_DELETED_COUNTER, t("Deleted counter in the chat list", "Счётчик удалёнок в списке чатов"),
                 t("Grey number next to the time: deleted messages in this chat that you have not read yet. Disappears once you open the chat", "Серая цифра рядом со временем: удалёнки в этом чате, которые вы ещё не читали. Пропадает, когда откроете чат"), EdgeConfig.deletedCounter()));
+        addGroup(items, 3, "look_ui", t("Chat list and input", "Список чатов и ввод"), look);
+
         items.add(UItem.asButton(ID_APPEARANCE, t("Telegram themes and corners", "Темы и скругления Telegram")));
         items.add(UItem.asShadow(null));
         items.add(UItem.asHeader(t("Media", "Медиа")));
@@ -566,6 +1041,8 @@ public class EdgeSettingsActivity extends UniversalFragment {
                 org.telegram.messenger.FileLog.e(e);
                 android.widget.Toast.makeText(getContext(), t("Could not export", "Не удалось экспортировать"), android.widget.Toast.LENGTH_SHORT).show();
             }
+        } else if (requestCode == REQ_DIARY) {
+            exportDiary(uri);
         } else if (requestCode == REQ_BACKUP_IMPORT) {
             try {
                 java.io.InputStream is = getContext().getContentResolver().openInputStream(uri);
@@ -887,6 +1364,27 @@ public class EdgeSettingsActivity extends UniversalFragment {
 
     @Override
     protected void onClick(UItem item, View view, int position, float x, float y) {
+        if (item.id >= ID_GROUP_BASE) {
+            // fold or unfold a group of settings
+            final String key = groupKeys.get(item.id - ID_GROUP_BASE);
+            if (key != null) {
+                org.telegram.messenger.EdgeConfig.set("edge_group_" + key, !isGroupExpanded(key));
+                rebuildList();
+            }
+            return;
+        }
+        if (item.id >= ID_SEARCH_RESULT_BASE) {
+            ensureSearchIndex();
+            final int index = item.id - ID_SEARCH_RESULT_BASE;
+            if (searchIndex != null && index >= 0 && index < searchIndex.size()) {
+                settingsQuery = "";
+                if (settingsSearch != null) {
+                    settingsSearch.setText("");
+                }
+                openSection(searchIndex.get(index).page);
+            }
+            return;
+        }
         if (item.id >= ID_LOCK_BASE && item.id < ID_LOCK_BASE + 500) {
             final ArrayList<org.telegram.tgnet.TLRPC.Dialog> dialogs =
                     org.telegram.messenger.MessagesController.getInstance(currentAccount).getAllDialogs();
@@ -944,9 +1442,12 @@ public class EdgeSettingsActivity extends UniversalFragment {
             case ID_GHOST_TYPING:
                 EdgeConfig.toggle(EdgeConfig.GHOST_TYPING, false);
                 break;
-            case ID_GHOST_OFFLINE:
-                EdgeConfig.toggle(EdgeConfig.GHOST_OFFLINE, false);
+            case ID_GHOST_OFFLINE: {
+                final boolean on = EdgeConfig.toggle(EdgeConfig.GHOST_OFFLINE, false);
+                // remembers the last moment the server could see us online, to show it in our own profile
+                EdgeConfig.setGhostOfflineSince(on ? (int) (System.currentTimeMillis() / 1000) : 0);
                 break;
+            }
             case ID_GHOST_STORIES:
                 EdgeConfig.toggle(EdgeConfig.GHOST_STORIES, false);
                 break;
@@ -1115,12 +1616,19 @@ public class EdgeSettingsActivity extends UniversalFragment {
                 intent.putExtra(android.content.Intent.EXTRA_TITLE, "edgegram-settings.json");
                 startActivityForResult(intent, REQ_BACKUP_EXPORT);
                 return;
-            }
-            case ID_BACKUP_IMPORT: {
+            }            case ID_BACKUP_IMPORT: {
                 android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT);
                 intent.addCategory(android.content.Intent.CATEGORY_OPENABLE);
                 intent.setType("application/json");
                 startActivityForResult(intent, REQ_BACKUP_IMPORT);
+                return;
+            }
+            case ID_DIARY: {
+                android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT);
+                intent.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+                intent.setType("text/html");
+                intent.putExtra(android.content.Intent.EXTRA_TITLE, EdgeDiary.suggestedFileName());
+                startActivityForResult(intent, REQ_DIARY);
                 return;
             }
             case ID_WAKE_LOCK: {
