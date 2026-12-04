@@ -30,6 +30,8 @@
 - **Цветная полоса** слева в пузыре — удалёнку видно сразу. Цвет берётся из настройки метки.
 - **Счётчик непрочитанных удалёнок** у времени в списке чатов: серая цифра, гаснет, когда открыл чат.
 - **Дневник чатов в HTML** — все сохранённые удалёнки и правки одним файлом: по чатам, с датами, правки как «было → стало`.
+- **Экран «Все удалёнки»** — всё сохранённое по всем чатам: поиск, фильтры (удалёнки / правки / медиа), группировка по дням, тап открывает чат на этом сообщении.
+- **Исключения чатов** — отметь чат, и удалёнки в нём не сохраняются: ни метки, ни счётчика, ни записи в дневнике.
 
 ### ✏️ История правок
 Долгое нажатие на изменённое сообщение → «История правок»: видно, что было написано раньше.
@@ -120,7 +122,7 @@ APK появится в `TMessagesProj_App/build/outputs/apk/afat/release/`.
 
 EdgeGram is a third-party Telegram client for Android (fork of Telegram 13.2.2) with kept deleted messages, edit history, a ghost mode, per-chat fingerprint lock, hidden accounts and a customizable look.
 
-Highlights: deleted messages stay with a colored stripe, an unread-deleted counter in the chat list, an HTML "chat diary" export, ghost mode (no read receipts, no typing, always offline), and a settings search that works in Russian and English.
+Highlights: deleted messages stay with a colored stripe, an unread-deleted counter in the chat list, an "All deleted" screen with search and filters, an HTML "chat diary" export, per-chat exclusions, ghost mode (no read receipts, no typing, always offline), and a settings search that works in Russian and English. In-app FAQ answers every of these in both languages.
 
 Package `org.telegram.messenger.edgegram` installs next to the official Telegram app. Download the latest APK from [Releases](https://github.com/fraylist/EdgeGram/releases/latest) — pick `arm64` for modern phones.
 
