@@ -1,74 +1,133 @@
-[Telegram channel](https://t.me/EdgeGramOriginal)
 # EdgeGram
 
-Клиент Telegram для Android, собранный из открытого кода Telegram for Android 13.2.2 и доработанный: сохранение удалённых сообщений, история правок, режим призрака, одноразовые медиа без автоудаления, расшифровка голосовых и кастомизация интерфейса.
+![release](https://img.shields.io/github/v/release/fraylist/EdgeGram?label=release&color=blue)
+![downloads](https://img.shields.io/github/downloads/fraylist/EdgeGram/total?label=downloads&color=brightgreen)
+![license](https://img.shields.io/github/license/fraylist/EdgeGram?label=license&color=lightgrey)
+![platform](https://img.shields.io/badge/platform-Android%206%2B-informational)
 
-Обычный Telegram остаётся на месте: чаты, звонки, истории, платежи. Сверху — то, чего в оригинале нет.
+Форк Telegram для Android **13.2.2** с тем, чего нет в оригинале: удалённые сообщения остаются в чате, режим призрака, история правок и своё оформление.
 
-## Возможности
+Пакет `org.telegram.messenger.edgegram` — ставится **рядом** с обычным Telegram, ничего не затирает.
 
-**История**
-- Удалённые сообщения остаются в чате с настраиваемой меткой: текст, смайлик, цвет из палитры.
-- История правок: долгое нажатие на изменённое сообщение → «История правок», старое красным, новое зелёным.
-- Полупрозрачные удалённые сообщения.
-- Последний онлайн собеседника, если его статус скрыт.
+---
 
-**Приватность**
-- Не отмечать прочитанным, читать при действиях, скрывать набор текста.
-- Всегда не в сети, тихие истории, отправка без звука.
+## Скриншоты
+
+| Поиск и группы в настройках | Дневник чатов в HTML |
+|---|---|
+| <img src="docs/screenshots/01-settings.png" width="300"> | <img src="docs/screenshots/03-diary.png" width="420"> |
+
+<img src="docs/screenshots/02-groups.png" width="300">
+
+*На скриншотах настройки и демо-данные — чужие переписки не публикуются.*
+
+---
+
+## Что внутри
+
+### 🗑 Удалённые сообщения
+- Сообщение, удалённое собеседником, остаётся в чате с пометкой «удалено».
+- **Цветная полоса** слева в пузыре — удалёнку видно сразу. Цвет берётся из настройки метки.
+- **Счётчик непрочитанных удалёнок** у времени в списке чатов: серая цифра, гаснет, когда открыл чат.
+- **Дневник чатов в HTML** — все сохранённые удалёнки и правки одним файлом: по чатам, с датами, правки как «было → стало`.
+
+### ✏️ История правок
+Долгое нажатие на изменённое сообщение → «История правок»: видно, что было написано раньше.
+
+### 👻 Режим призрака
+- Не отмечать прочитанным, скрывать «печатает», не показывать «в сети».
+- «Читать при действиях» — статус двигается только когда реально пишешь.
+- При включённом «всегда не в сети» свой профиль тоже показывает «был(а) в сети …», а не «онлайн».
+
+### 🕵️ Режим шпиона
+- Поиск по сохранённому: «Скрытое от меня» — удалёнки и правки по всем чатам.
+- Сохранение удалённых каналов и групп (открываются только для чтения).
+- Запоминание последнего точного онлайна и показ его как «примерно», если статус скрыт.
+
+### 🎭 Скрытый режим
+- Второй код для входа и невидимые аккаунты.
+- Чаты под отпечатком пальца.
+
+### 🎨 Оформление
+- Своя метка удалёнок: любой текст или эмодзи и цвет.
+- Иконки приложения, размер стикеров, iOS-панель ввода, снежинки, скругления.
+- Поиск по настройкам — ищет и по русским, и по английским названиям.
+- Сворачиваемые группы настроек со счётчиком и тумблером на всю группу.
+
+### 🚫 Без лишнего
+- Реклама отключена.
 - Скрытие своего номера, историй и предложений Premium.
+- Расшифровка голосовых в текст (свой ключ Groq или любого OpenAI-совместимого сервиса).
 
-**Секретные чаты и медиа**
-- Скриншоты, пересылка и сохранение в секретных чатах разрешены, уведомления о скриншотах не отправляются.
-- Одноразовые фото и видео не удаляются; в просмотрщике есть кнопка «Прочитано».
+---
 
-**Внешний вид**
-- Время с секундами, отключение сокращения чисел.
-- Размер стикеров с живым превью, скрытие времени на стикерах.
-- Мини-аватарки отправителей, превью медиа в списке чатов.
-- Планшетный режим, скрытие нижней панели вкладок, скрытие клавиатуры при прокрутке.
-- Отключение рекламы, локальный Premium, свои метки.
+## Скачать
 
-**Служебное**
-- До 10 аккаунтов в одном приложении.
-- Расшифровка голосовых в текст (бесплатный ключ Groq или любой OpenAI-совместимый сервис).
-- Встроенный FAQ в приложении.
+Актуальная сборка: **[Releases →](https://github.com/fraylist/EdgeGram/releases/latest)**
 
-## Как собрать самому
+- **arm64** — для современных телефонов, ~40 МБ.
+- **universal** — для старых 32-битных и на всякий случай, ~77 МБ.
 
-Пошаговая инструкция для новичка, в том числе как собрать без установки чего-либо на компьютер: [HOW_TO_BUILD.md](HOW_TO_BUILD.md).
+Установка: скачать APK → разрешить установку из неизвестных источников → поставить. Приложение встанет отдельной иконкой, обычный Telegram останется.
 
-## Сборка
+Обновления приходят прямо в приложение: Настройки → EdgeGram → Проверить обновления.
 
-Требуется JDK 17, Android SDK 36, NDK 27.2.12479018, CMake 3.22.1.
+---
+
+## Проверка сборки
+
+- Исходники открыты, лицензия **GPL-2.0**.
+- Подпись: **CN=EdgeGram**
+- SHA-256 сертификата: `5a85ecbaafba76b8954c4e188d9a12d8dbde5f90f266f9101a267680f65ff54b`
+- Хэши APK — в `SHA256SUMS.txt` рядом с релизом, отпечаток — в `CERTIFICATES.txt`.
+
+---
+
+## Сборка из исходников
+
+Нужны JDK 17, Android SDK и Gradle 8.13.
 
 ```bash
-export JAVA_HOME=/path/to/jdk17
-export ANDROID_HOME=/path/to/android-sdk
-./gradlew :TMessagesProj_App:assembleAfatRelease
+git clone --recursive https://github.com/fraylist/EdgeGram.git
+cd EdgeGram
+./gradlew :TMessagesProj_App:assembleAfatRelease -PedgeAbi=arm64-v8a
 ```
 
-Готовый APK: `TMessagesProj_App/build/outputs/apk/afat/release/app.apk`.
+APK появится в `TMessagesProj_App/build/outputs/apk/afat/release/`.
 
-Подпись: файл ключа в репозиторий не входит. Перед релизной сборкой положите свой `.keystore` в `TMessagesProj/config/` и укажите путь и пароли в `TMessagesProj_App/build.gradle` и `gradle.properties`. В GitHub Actions ключ подставляется из секретов репозитория.
+---
 
-## Сборка в GitHub Actions
+## FAQ
 
-Workflow `.github/workflows/build.yml` собирает arm64 release-APK по кнопке (вкладка Actions → Build APK → Run workflow) и по тегам `v*`.
+**Это официальный клиент?** Нет. Неофициальный форк, с Telegram не связан.
+**Можно ставить вместе с обычным Telegram?** Да, другой пакет — обе версии живут рядом.
+**Удалёнки видит собеседник?** Нет, всё хранится только на устройстве.
+**Фото и видео из удалёнок сохраняются?** Пока нет — сохраняется текст, у медиа стоит пометка. Файлы — в планах.
+**Почему нет в Google Play?** Такие клиенты там не размещают.
 
-Секреты, которые нужно добавить в Settings → Secrets and variables → Actions:
+---
 
-| Секрет | Что это |
-|---|---|
-| `KEYSTORE_BASE64` | ваш `.keystore` в base64: `base64 -w0 edgegram.keystore` |
-| `KEYSTORE_PASSWORD` | пароль хранилища |
-| `KEY_ALIAS` | алиас ключа |
-| `KEY_PASSWORD` | пароль ключа |
+## Контакты
+
+- Канал: [@EdgeGramOriginal](https://t.me/EdgeGramOriginal)
+- Автор: [@fru2nyanya](https://t.me/fru2nyanya)
+- Баги и идеи: [Issues](https://github.com/fraylist/EdgeGram/issues)
+- Зеркало: [gitlab.com/fraylist/edgegram](https://gitlab.com/fraylist/edgegram)
+
+---
+
+## English
+
+EdgeGram is a third-party Telegram client for Android (fork of Telegram 13.2.2) with kept deleted messages, edit history, a ghost mode, per-chat fingerprint lock, hidden accounts and a customizable look.
+
+Highlights: deleted messages stay with a colored stripe, an unread-deleted counter in the chat list, an HTML "chat diary" export, ghost mode (no read receipts, no typing, always offline), and a settings search that works in Russian and English.
+
+Package `org.telegram.messenger.edgegram` installs next to the official Telegram app. Download the latest APK from [Releases](https://github.com/fraylist/EdgeGram/releases/latest) — pick `arm64` for modern phones.
+
+GPL-2.0. Not affiliated with Telegram.
+
+---
 
 ## Лицензия
 
-GPL-2.0, как и Telegram for Android. Исходный код основан на [Telegram for Android](https://github.com/DrKLO/Telegram); часть идей интерфейса сверена с [Nekogram](https://github.com/Nekogram/Nekogram). Изменения распространяются на тех же условиях.
-
-## Отказ от ответственности
-
-Неофициальный клиент. Не связан с Telegram Messenger LLP. Собирается и ставится вне магазинов приложений, поэтому система может показывать предупреждение об «неизвестном источнике».
+GPL-2.0. Проект основан на исходном коде Telegram for Android (GPL-2.0), авторство оригинального кода сохранено. «Telegram» — товарный знак Telegram FZ-LLC; проект неофициальный и не связан с Telegram.
