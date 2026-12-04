@@ -312,6 +312,9 @@ public class EdgeStore {
                 d.beginTransaction();
                 try {
                     for (long[] pair : pairs) {
+                        if (EdgeConfig.isNoSaveDialog(account, pair[0])) {
+                            continue;
+                        }
                         ContentValues cv = new ContentValues();
                         cv.put("uid", pair[0]);
                         cv.put("mid", pair[1]);

@@ -452,8 +452,80 @@ public class EdgeConfig {
         }
     }
 
-    private static boolean isSecretKey(String key) {
-        return "apiId".equals(key) || "apiHash".equals(key) || "sttKey".equals(key);
+    /** Chats where deleted messages are not kept at all, stored as a comma separated list of dialog ids. */
+    private static String noSaveKey(int account) {
+        return "noSave_" + account;
+    }
+
+    public static boolean isNoSaveDialog(int account, long dialogId) {
+        try {
+            final String list = getString(noSaveKey(account), "");
+            if (list == null || list.isEmpty()) {
+                return false;
+            }
+            final String needle = String.valueOf(dialogId);
+            final String[] parts = list.split(",");
+            for (int i = 0; i < parts.length; i++) {
+                if (needle.equals(parts[i])) {
+                    return true;
+                }
+            }
+        } catch (Throwable ignore) {
+        }
+        return false;
+    }
+
+    public static void setNoSaveDialog(int account, long dialogId, boolean noSave) {
+        try {
+            final String list = getString(noSaveKey(account), "");
+            final java.util.LinkedHashSet<String> ids = new java.util.LinkedHashSet<>();
+            if (list != null && !list.isEmpty()) {
+                final String[] parts = list.split(",");
+                for (int i = 0; i < parts.length; i++) {
+                    if (!parts[i].isEmpty()) {
+                        ids.add(parts[i]);
+                    }
+                }
+            }
+            final String id = String.valueOf(dialogId);
+            if (noSave) {
+                ids.add(id);
+            } else {
+                ids.remove(id);
+            }
+            final StringBuilder sb = new StringBuilder();
+            for (String v : ids) {
+                if (sb.length() > 0) {
+                    sb.append(',');
+                }
+                sb.append(v);
+            }
+            putString(noSaveKey(account), sb.toString());
+        } catch (Throwable ignore) {
+        }
+    }
+
+    /** How many chats are marked as "do not keep deleted messages". */
+    public static int countNoSaveDialogs(int account) {
+        try {
+            final String list = getString(noSaveKey(account), "");
+            if (list == null || list.isEmpty()) {
+                return 0;
+            }
+            int count = 0;
+            final String[] parts = list.split(",");
+            for (int i = 0; i < parts.length; i++) {
+                if (!parts[i].isEmpty()) {
+                    count++;
+                }
+            }
+            return count;
+        } catch (Throwable ignore) {
+            return 0;
+        }
+    }
+
+    private static boolean isSecretKey(String key) {        return "apiId".equals(key) || "apiHash".equals(key) || "sttKey".equals(key);
     }
 
     /** Whole settings set as a pretty JSON document. Secrets are never exported. */

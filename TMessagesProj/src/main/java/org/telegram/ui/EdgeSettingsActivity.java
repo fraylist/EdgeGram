@@ -36,6 +36,7 @@ public class EdgeSettingsActivity extends UniversalFragment {
     public static final int PAGE_NOTIFY = 9;
     public static final int PAGE_HIDDEN = 10;
     public static final int PAGE_LOCKED_CHATS = 11;
+    public static final int PAGE_NO_SAVE = 12;
 
     private static final int ID_OPEN_BASE = 100;
 
@@ -109,6 +110,7 @@ public class EdgeSettingsActivity extends UniversalFragment {
     private final int page;
     private android.widget.EditText lockSearch;
     private String lockQuery = "";
+    private String noSaveQuery = "";
     private android.widget.EditText settingsSearch;
     private android.widget.LinearLayout settingsSearchHolder;
     private String settingsQuery = "";
@@ -117,6 +119,8 @@ public class EdgeSettingsActivity extends UniversalFragment {
     private static ArrayList<SearchEntry> searchIndex;
     private static final int ID_SEARCH_RESULT_BASE = 2000;
     private static final int ID_GROUP_BASE = 3000;
+    private static final int ID_NO_SAVE_SEARCH = 81;
+    private static final int ID_NO_SAVE_BASE = 900;
     private PaletteView palette;
     private EdgePreviewView chatPreview;
     private EdgePreviewView listPreview;
@@ -185,6 +189,8 @@ public class EdgeSettingsActivity extends UniversalFragment {
                 return t("Hidden mode", "Скрытый режим");
             case PAGE_LOCKED_CHATS:
                 return t("Chats with fingerprint", "Чаты с отпечатком");
+            case PAGE_NO_SAVE:
+                return t("Excluded chats", "Исключения чатов");
             default:
                 return null;
         }
@@ -410,6 +416,9 @@ public class EdgeSettingsActivity extends UniversalFragment {
                 break;
             case PAGE_LOCKED_CHATS:
                 fillLockedChats(items);
+                break;
+            case PAGE_NO_SAVE:
+                fillNoSave(items);
                 break;
             default:
                 fillMain(items);
@@ -1100,6 +1109,38 @@ public class EdgeSettingsActivity extends UniversalFragment {
         items.add(UItem.asShadow(null));
     }
 
+    private void fillNoSave(ArrayList<UItem> items) {
+        items.add(UItem.asHeader(t("Chats", "Чаты")));
+        items.add(UItem.asButton(ID_NO_SAVE_SEARCH, t("Search chats", "Поиск по чатам"),
+                noSaveQuery.isEmpty() ? t("All chats", "Все чаты") : noSaveQuery));
+        items.add(UItem.asShadow(t("Turn the switch on and deleted messages are not kept in this chat: no mark, no counter, no diary entry.",
+                "Включите переключатель — удалёнки в этом чате не сохраняются: ни метки, ни счётчика, ни записи в дневнике.")));
+        final ArrayList<org.telegram.tgnet.TLRPC.Dialog> dialogs =
+                org.telegram.messenger.MessagesController.getInstance(currentAccount).getAllDialogs();
+        int shown = 0;
+        for (int i = 0; i < dialogs.size() && shown < 200; i++) {
+            final org.telegram.tgnet.TLRPC.Dialog dialog = dialogs.get(i);
+            if (dialog == null || dialog.id == 0
+                    || org.telegram.messenger.DialogObject.isEncryptedDialog(dialog.id)
+                    || dialog.id > 1_000_000_000_000L) {
+                continue;
+            }
+            final String name = chatNameForLock(dialog.id);
+            if (!noSaveQuery.isEmpty() && !name.toLowerCase().contains(noSaveQuery.toLowerCase())) {
+                continue;
+            }
+            final UItem noSaveRow = check(ID_NO_SAVE_BASE + i, name, null,
+                    org.telegram.messenger.EdgeConfig.isNoSaveDialog(currentAccount, dialog.id));
+            noSaveRow.dialogId = dialog.id;
+            items.add(noSaveRow);
+            shown++;
+        }
+        if (shown == 0) {
+            items.add(UItem.asShadow(t("No chats yet.", "Чатов пока нет.")));
+        }
+        items.add(UItem.asShadow(null));
+    }
+
     private String chatNameForLock(long dialogId) {
         try {
             final org.telegram.messenger.MessagesController controller = org.telegram.messenger.MessagesController.getInstance(currentAccount);
@@ -1216,6 +1257,37 @@ public class EdgeSettingsActivity extends UniversalFragment {
         });
         builder.setNeutralButton(t("Remove", "Удалить"), (d, w) -> {
             org.telegram.messenger.EdgeConfig.setDuressCode("");
+            refreshViews();
+        });
+        builder.setNegativeButton(t("Cancel", "Отмена"), null);
+        builder.show();
+    }
+
+    private void showNoSaveSearchDialog() {
+        final android.content.Context ctx = getParentActivity() != null ? getParentActivity() : getContext();
+        if (ctx == null) {
+            return;
+        }
+        final android.widget.LinearLayout box = new android.widget.LinearLayout(ctx);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        box.setPadding(AndroidUtilities.dp(22), AndroidUtilities.dp(4), AndroidUtilities.dp(22), 0);
+        final android.widget.EditText input = new android.widget.EditText(ctx);
+        input.setSingleLine(true);
+        input.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 16);
+        input.setHint(t("Chat name", "Название чата"));
+        input.setText(noSaveQuery);
+        input.setTextColor(org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_dialogTextBlack));
+        input.setHintTextColor(org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_dialogTextHint));
+        box.addView(input);
+        final org.telegram.ui.ActionBar.AlertDialog.Builder builder = new org.telegram.ui.ActionBar.AlertDialog.Builder(ctx);
+        builder.setTitle(t("Search chats", "Поиск по чатам"));
+        builder.setView(box);
+        builder.setPositiveButton(t("Apply", "Применить"), (d, w) -> {
+            noSaveQuery = input.getText().toString().trim();
+            refreshViews();
+        });
+        builder.setNeutralButton(t("Reset", "Сбросить"), (d, w) -> {
+            noSaveQuery = "";
             refreshViews();
         });
         builder.setNegativeButton(t("Cancel", "Отмена"), null);
@@ -1383,6 +1455,23 @@ public class EdgeSettingsActivity extends UniversalFragment {
                     settingsSearch.setText("");
                 }
                 openSection(searchIndex.get(index).page);
+            }
+            return;
+        }
+        if (item.id >= ID_NO_SAVE_BASE && item.id < ID_SEARCH_RESULT_BASE) {
+            long dialogId = item.dialogId;
+            if (dialogId == 0) {
+                final ArrayList<org.telegram.tgnet.TLRPC.Dialog> nsDialogs =
+                        org.telegram.messenger.MessagesController.getInstance(currentAccount).getAllDialogs();
+                final int index = item.id - ID_NO_SAVE_BASE;
+                if (index >= 0 && index < nsDialogs.size()) {
+                    dialogId = nsDialogs.get(index).id;
+                }
+            }
+            if (dialogId != 0) {
+                org.telegram.messenger.EdgeConfig.setNoSaveDialog(currentAccount, dialogId,
+                        !org.telegram.messenger.EdgeConfig.isNoSaveDialog(currentAccount, dialogId));
+                refreshViews();
             }
             return;
         }
@@ -1583,6 +1672,10 @@ public class EdgeSettingsActivity extends UniversalFragment {
             }
             case ID_LOCK_SEARCH: {
                 showLockSearchDialog();
+                return;
+            }
+            case ID_NO_SAVE_SEARCH: {
+                showNoSaveSearchDialog();
                 return;
             }
             case ID_WHATS_NEW: {

@@ -42,6 +42,7 @@ public class EdgeDeletedActivity extends UniversalFragment {
 
     private static final int ID_SEARCH = 4000;
     private static final int ID_CHIPS = 4001;
+    private static final int ID_EXCLUDED = 4050;
     private static final int ID_ROW_BASE = 4100;
 
     private static final int FILTER_ALL = 0;
@@ -101,6 +102,9 @@ public class EdgeDeletedActivity extends UniversalFragment {
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         items.add(UItem.asCustom(buildSearchField(), 52));
         items.add(UItem.asCustom(ID_CHIPS, buildChips()));
+        final int excluded = EdgeConfig.countNoSaveDialogs(currentAccount);
+        items.add(UItem.asButton(ID_EXCLUDED, tr("Excluded chats", "Исключения чатов"),
+                excluded == 0 ? tr("none", "нет") : String.valueOf(excluded)));
         items.add(UItem.asShadow(null));
 
         if (loading) {
@@ -426,6 +430,10 @@ public class EdgeDeletedActivity extends UniversalFragment {
             }
             return;
         }
+        if (item.id == ID_EXCLUDED) {
+            presentFragment(new EdgeSettingsActivity(EdgeSettingsActivity.PAGE_NO_SAVE));
+            return;
+        }
         if (item.id >= ID_ROW_BASE) {
             final int index = item.id - ID_ROW_BASE;
             if (index >= 0 && index < rows.size()) {
@@ -440,7 +448,27 @@ public class EdgeDeletedActivity extends UniversalFragment {
 
     @Override
     protected boolean onLongClick(UItem item, View view, int position, float x, float y) {
+        if (item.id >= ID_ROW_BASE) {
+            final int index = item.id - ID_ROW_BASE;
+            if (index >= 0 && index < rows.size()) {
+                final long did = rows.get(index).uid;
+                final boolean nowNoSave = !EdgeConfig.isNoSaveDialog(currentAccount, did);
+                EdgeConfig.setNoSaveDialog(currentAccount, did, nowNoSave);
+                android.widget.Toast.makeText(getContext(), nowNoSave
+                                ? tr("Deleted messages are no longer kept in this chat", "Удалёнки в этом чате больше не сохраняются")
+                                : tr("Deleted messages are kept again", "Удалёнки в этом чате снова сохраняются"),
+                        android.widget.Toast.LENGTH_SHORT).show();
+                reload();
+                return true;
+            }
+        }
         return false;
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        reload();
     }
 
     /** The four filter chips, drawn by hand so they look the same in any theme. */
