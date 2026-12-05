@@ -101,6 +101,7 @@ import android.webkit.WebStorage;
 import android.webkit.WebView;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -242,6 +243,7 @@ import org.telegram.ui.Components.ButtonBounce;
 import org.telegram.ui.Components.CanvasButton;
 import org.telegram.ui.Components.ChatActivityInterface;
 import org.telegram.ui.Components.ChatAvatarContainer;
+import org.telegram.ui.Components.EditTextBoldCursor;
 import org.telegram.ui.Components.ChatNotificationsPopupWrapper;
 import org.telegram.ui.Components.ColoredImageSpan;
 import org.telegram.ui.Components.CombinedDrawable;
@@ -672,6 +674,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int infoEndRowEmpty;
     private int phoneRow;
     private int noteRow;
+    private int edgeNoteRow;
     private int locationRow;
     private int userInfoRow;
     private int channelInfoRow;
@@ -4643,6 +4646,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (cell.hasImage()) {
                     onTextDetailCellImageClicked(cell.getImageView());
                 }
+            } else if (position == edgeNoteRow) {
+                openEdgeNoteEditor();
             } else if (position == noteRow) {
                 editNotes(view, position);
             } else {
@@ -10895,6 +10900,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         infoEndRowEmpty = -1;
         phoneRow = -1;
         noteRow = -1;
+        edgeNoteRow = -1;
         userInfoRow = -1;
         locationRow = -1;
         channelInfoRow = -1;
@@ -11083,6 +11089,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         channelDividerRow = rowCount++;
                     }
                 }
+                if (userInfo != null && !myProfile) {
+                    edgeNoteRow = rowCount++;
+                }
                 infoStartRow = rowCount;
                 if (!isBot && (hasPhone || !hasInfo)) {
                     phoneRow = rowCount++;
@@ -11102,9 +11111,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     }
                     if (userInfo.business_location != null) {
                         bizLocationRow = rowCount++;
-                    }
-                    if (userInfo.note != null) {
-                        noteRow = rowCount++;
                     }
                 }
                 if (actionsView == null && userId != getUserConfig().getClientUserId()) {
@@ -13313,7 +13319,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 VIEW_TYPE_TEXT_DETAIL_MULTILINE_2 = 30,
                 VIEW_TYPE_EMPTY2 = 31,
                 VIEW_TYPE_TEXT2 = 32,
-                VIEW_TYPE_LINKED_COMMUNITY = 33
+                VIEW_TYPE_LINKED_COMMUNITY = 33,
+                VIEW_TYPE_EDGE_NOTE = 34
                         ;
 
         private Context mContext;
@@ -13344,6 +13351,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     break;
                 case VIEW_TYPE_LINKED_COMMUNITY:
                     view = new CommunityLinkView(mContext, resourcesProvider);
+                    break;
+                case VIEW_TYPE_EDGE_NOTE:
+                    org.telegram.ui.Components.EdgeNoteCell edgeCell = new org.telegram.ui.Components.EdgeNoteCell(mContext);
+                    edgeCell.setOnCellClick(() -> openEdgeNoteEditor());
+                    view = edgeCell;
                     break;
                 case VIEW_TYPE_TEXT2:
                     final TextView textView = new TextView2(mContext);
@@ -13650,6 +13662,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     }
                     headerCell.setTextColor(dontApplyPeerColor(getThemedColor(Theme.key_windowBackgroundWhiteBlueHeader), false));
                     break;
+                case VIEW_TYPE_EDGE_NOTE: {
+                    final org.telegram.ui.Components.EdgeNoteCell edgeNoteCell = (org.telegram.ui.Components.EdgeNoteCell) holder.itemView;
+                    final TLRPC.UserFull noteUserFull = getMessagesController().getUserFull(userId);
+                    final CharSequence edgeNoteText = noteUserFull != null && noteUserFull.note != null ? MessageObject.formatTextWithEntities(noteUserFull.note) : null;
+                    edgeNoteCell.setNote(edgeNoteText, org.telegram.messenger.EdgeStore.getInstance(currentAccount).getPersonTags(userId));
+                    break;
+                }
                 case VIEW_TYPE_TEXT_DETAIL_MULTILINE:
                 case VIEW_TYPE_TEXT_DETAIL_MULTILINE_2:
                 case VIEW_TYPE_TEXT_DETAIL:
@@ -14519,6 +14538,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 return VIEW_TYPE_HEADER;
             } else if (position == phoneRow || position == locationRow || position == numberRow || position == birthdayRow) {
                 return VIEW_TYPE_TEXT_DETAIL;
+            } else if (position == edgeNoteRow) {
+                return VIEW_TYPE_EDGE_NOTE;
             } else if (position == usernameRow || position == setUsernameRow) {
                 return VIEW_TYPE_TEXT_DETAIL_MULTILINE;
             } else if (position == noteRow) {
@@ -15843,6 +15864,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             put(++pointer, infoEndRowEmpty, sparseIntArray);
             put(++pointer, phoneRow, sparseIntArray);
             put(++pointer, noteRow, sparseIntArray);
+            put(++pointer, edgeNoteRow, sparseIntArray);
             put(++pointer, locationRow, sparseIntArray);
             put(++pointer, userInfoRow, sparseIntArray);
             put(++pointer, channelInfoRow, sparseIntArray);
@@ -16378,6 +16400,201 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 //                    }
         }
 
+    }
+
+    /** Editor for the private note and the local colored tags of a contact. */
+    private void openEdgeNoteEditor() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        final org.telegram.messenger.EdgeStore store = org.telegram.messenger.EdgeStore.getInstance(currentAccount);
+        final ArrayList<String> selectedTags = new ArrayList<>(store.getPersonTags(userId));
+        final ArrayList<String> allTags = new ArrayList<>(Arrays.asList("должник", "работа", "семья", "не отвечать"));
+        for (String tag : selectedTags) {
+            if (!allTags.contains(tag)) {
+                allTags.add(tag);
+            }
+        }
+
+        final Context context = getParentActivity();
+        final int accent = Theme.getColor(Theme.key_featuredStickers_addButton);
+        final int gray = Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2);
+
+        final LinearLayout content = new LinearLayout(context);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(6), AndroidUtilities.dp(18), AndroidUtilities.dp(24));
+
+        final TextView title = new TextView(context);
+        title.setTextSize(18);
+        title.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        title.setText(org.telegram.messenger.EdgeConfig.tr("Note", "Заметка"));
+        content.addView(title, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+
+        final TextView subtitle = new TextView(context);
+        subtitle.setTextSize(13);
+        subtitle.setTextColor(gray);
+        subtitle.setText(org.telegram.messenger.EdgeConfig.tr("Only you can see it, it stays on this phone", "Видна только тебе, остаётся на этом телефоне"));
+        content.addView(subtitle, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 10));
+
+        final LinearLayout chipsRow = new LinearLayout(context);
+        chipsRow.setOrientation(LinearLayout.HORIZONTAL);
+        final HorizontalScrollView scroll = new HorizontalScrollView(context);
+        scroll.setHorizontalScrollBarEnabled(false);
+        scroll.addView(chipsRow);
+        content.addView(scroll, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 10));
+
+        final ArrayList<TextView> chipViews = new ArrayList<>();
+        final ArrayList<String> chipTags = new ArrayList<>();
+        final Runnable[] refresh = new Runnable[1];
+        refresh[0] = () -> {
+            for (int i = 0; i < chipViews.size(); i++) {
+                final boolean on = selectedTags.contains(chipTags.get(i));
+                final TextView tv = chipViews.get(i);
+                final GradientDrawable bg = new GradientDrawable();
+                bg.setCornerRadius(AndroidUtilities.dp(9));
+                bg.setColor(on ? (accent & 0x00ffffff) | 0x33000000 : Theme.getColor(Theme.key_windowBackgroundGray));
+                tv.setBackground(bg);
+                tv.setTextColor(on ? accent : gray);
+            }
+        };
+
+        for (final String tag : allTags) {
+            final TextView chip = buildEdgeChip(context, tag);
+            chipViews.add(chip);
+            chipTags.add(tag);
+            chip.setOnClickListener(v -> {
+                if (selectedTags.contains(tag)) {
+                    selectedTags.remove(tag);
+                } else {
+                    selectedTags.add(tag);
+                }
+                refresh[0].run();
+            });
+            chipsRow.addView(chip, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 0, 6, 0));
+        }
+
+        final TextView customChip = buildEdgeChip(context, "+ свой");
+        customChip.setOnClickListener(v -> {
+            final android.widget.EditText nameField = new android.widget.EditText(context);
+            nameField.setHint(org.telegram.messenger.EdgeConfig.tr("tag", "тег"));
+            nameField.setTextSize(16);
+            new AlertDialog.Builder(getParentActivity(), resourcesProvider)
+                    .setTitle(org.telegram.messenger.EdgeConfig.tr("Custom tag", "Свой тег"))
+                    .setView(nameField)
+                    .setPositiveButton(LocaleController.getString(R.string.Save), (di, w) -> {
+                        final String tag = nameField.getText().toString().trim();
+                        if (tag.length() == 0) {
+                            return;
+                        }
+                        if (!chipTags.contains(tag)) {
+                            final TextView chip = buildEdgeChip(context, tag);
+                            chipViews.add(chip);
+                            chipTags.add(tag);
+                            chip.setOnClickListener(v2 -> {
+                                if (selectedTags.contains(tag)) {
+                                    selectedTags.remove(tag);
+                                } else {
+                                    selectedTags.add(tag);
+                                }
+                                refresh[0].run();
+                            });
+                            chipsRow.addView(chip, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 0, 6, 0));
+                        }
+                        if (!selectedTags.contains(tag)) {
+                            selectedTags.add(tag);
+                        }
+                        refresh[0].run();
+                    })
+                    .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
+                    .show();
+        });
+        chipsRow.addView(customChip, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+        refresh[0].run();
+
+        final EditTextBoldCursor noteField = new EditTextBoldCursor(context);
+        noteField.setTextSize(16);
+        noteField.setHintText(org.telegram.messenger.EdgeConfig.tr("Write a note…", "Напиши что-нибудь…"));
+        noteField.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        noteField.setHintColor(gray);
+        noteField.setBackground(null);
+        noteField.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(10), AndroidUtilities.dp(14), AndroidUtilities.dp(10));
+        noteField.setMinLines(2);
+        noteField.setMaxLines(6);
+        noteField.setGravity(Gravity.TOP | Gravity.LEFT);
+        final TLRPC.UserFull full = getMessagesController().getUserFull(userId);
+        if (full != null && full.note != null) {
+            noteField.setText(full.note.text);
+        }
+        final GradientDrawable fieldBg = new GradientDrawable();
+        fieldBg.setCornerRadius(AndroidUtilities.dp(14));
+        fieldBg.setColor(Theme.getColor(Theme.key_windowBackgroundGray));
+        noteField.setBackground(fieldBg);
+        content.addView(noteField, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 14));
+
+        final LinearLayout buttons = new LinearLayout(context);
+        buttons.setOrientation(LinearLayout.HORIZONTAL);
+        content.addView(buttons, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        final BottomSheet.Builder builder = new BottomSheet.Builder(getParentActivity(), false, resourcesProvider);
+        builder.setCustomView(content);
+        final BottomSheet sheet = builder.show();
+
+        final TextView cancel = new TextView(context);
+        cancel.setTextSize(15);
+        cancel.setGravity(Gravity.CENTER);
+        cancel.setText(LocaleController.getString(R.string.Cancel));
+        cancel.setTextColor(gray);
+        final GradientDrawable cancelBg = new GradientDrawable();
+        cancelBg.setCornerRadius(AndroidUtilities.dp(13));
+        cancelBg.setColor(Theme.getColor(Theme.key_windowBackgroundGray));
+        cancel.setBackground(cancelBg);
+        cancel.setOnClickListener(v -> sheet.dismiss());
+        buttons.addView(cancel, LayoutHelper.createLinear(0, 46, 1f, 0, 0, 5, 0));
+
+        final TextView save = new TextView(context);
+        save.setTextSize(15);
+        save.setGravity(Gravity.CENTER);
+        save.setText(LocaleController.getString(R.string.Save));
+        save.setTextColor(0xffffffff);
+        final GradientDrawable saveBg = new GradientDrawable();
+        saveBg.setCornerRadius(AndroidUtilities.dp(13));
+        saveBg.setColor(accent);
+        save.setBackground(saveBg);
+        save.setOnClickListener(v -> {
+            final String text = noteField.getText().toString().trim();
+            store.setPersonTags(userId, new ArrayList<>(selectedTags));
+            final TLRPC.UserFull userFull = getMessagesController().getUserFull(userId);
+            final TLRPC.TL_updateContactNote req = new TLRPC.TL_updateContactNote();
+            req.id = getMessagesController().getInputUser(userId);
+            req.note = new TLRPC.TL_textWithEntities();
+            req.note.text = text;
+            if (userFull != null) {
+                if (text.length() > 0) {
+                    userFull.flags2 |= TLObject.FLAG_22;
+                    userFull.note = req.note;
+                } else {
+                    userFull.flags2 &= ~TLObject.FLAG_22;
+                    userFull.note = null;
+                }
+                getMessagesStorage().updateUserInfo(userFull, true);
+            }
+            getConnectionsManager().sendRequest(req, null);
+            updateRowsIds();
+            if (listAdapter != null) {
+                listAdapter.notifyDataSetChanged();
+            }
+            sheet.dismiss();
+        });
+        buttons.addView(save, LayoutHelper.createLinear(0, 46, 1f, 5, 0, 0, 0));
+    }
+
+    private TextView buildEdgeChip(Context context, String text) {
+        final TextView chip = new TextView(context);
+        chip.setText(text);
+        chip.setTextSize(12);
+        chip.setGravity(Gravity.CENTER);
+        chip.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(5), AndroidUtilities.dp(10), AndroidUtilities.dp(5));
+        return chip;
     }
 
     private boolean editNotes(View view, int position) {

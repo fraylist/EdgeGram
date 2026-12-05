@@ -109,6 +109,65 @@ public class EdgeStore {
         AndroidUtilities.runOnUIThread(() -> NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.edgeDeletedCountsLoaded));
     }
 
+    private final HashMap<Long, String> personTagsCache = new HashMap<>();
+
+    /** Colored labels the user attached to a contact. Kept locally, never sent to the server. */
+    public ArrayList<String> getPersonTags(long uid) {
+        final ArrayList<String> result = new ArrayList<>();
+        String joined;
+        synchronized (personTagsCache) {
+            joined = personTagsCache.get(uid);
+            if (joined == null) {
+                joined = "";
+                try (Cursor c = db().query("person_notes", new String[]{"tags"}, "uid = ?", new String[]{String.valueOf(uid)}, null, null, null)) {
+                    if (c.moveToFirst()) {
+                        joined = c.getString(0);
+                    }
+                } catch (Throwable ignore) {
+                }
+                personTagsCache.put(uid, joined);
+            }
+        }
+        if (joined != null && joined.length() > 0) {
+            for (String tag : joined.split("\n")) {
+                if (tag.trim().length() > 0) {
+                    result.add(tag.trim());
+                }
+            }
+        }
+        return result;
+    }
+
+    public void setPersonTags(final long uid, final ArrayList<String> tags) {
+        final StringBuilder sb = new StringBuilder();
+        for (String tag : tags) {
+            if (tag == null) {
+                continue;
+            }
+            final String trimmed = tag.trim();
+            if (trimmed.length() == 0) {
+                continue;
+            }
+            if (sb.length() > 0) {
+                sb.append('\n');
+            }
+            sb.append(trimmed);
+        }
+        final String joined = sb.toString();
+        synchronized (personTagsCache) {
+            personTagsCache.put(uid, joined);
+        }
+        Utilities.globalQueue.postRunnable(() -> {
+            try {
+                final ContentValues cv = new ContentValues();
+                cv.put("uid", uid);
+                cv.put("tags", joined);
+                db().insertWithOnConflict("person_notes", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
+            } catch (Throwable ignore) {
+            }
+        });
+    }
+
     public static EdgeStore getInstance(int account) {
         synchronized (instances) {
             if (instances[account] == null) {
@@ -120,7 +179,7 @@ public class EdgeStore {
 
     private static class Helper extends SQLiteOpenHelper {
         Helper(Context context, int account) {
-            super(context, "edgegram_" + account + ".db", null, 5);
+            super(context, "edgegram_" + account + ".db", null, 6);
         }
 
         @Override
@@ -129,10 +188,17 @@ public class EdgeStore {
             db.execSQL("CREATE TABLE IF NOT EXISTS edits(uid INTEGER, mid INTEGER, date INTEGER, old_text TEXT, new_text TEXT)");
             db.execSQL("CREATE INDEX IF NOT EXISTS edits_idx ON edits(uid, mid)");
             db.execSQL("CREATE TABLE IF NOT EXISTS kept_dialogs(did INTEGER PRIMARY KEY, date INTEGER, name TEXT, archived INTEGER, folder INTEGER, readonly INTEGER, top INTEGER, channel INTEGER)");
+            db.execSQL("CREATE TABLE IF NOT EXISTS person_notes(uid INTEGER PRIMARY KEY, tags TEXT)");
         }
 
         @Override
         public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+            if (oldVersion < 6) {
+                try {
+                    db.execSQL("CREATE TABLE IF NOT EXISTS person_notes(uid INTEGER PRIMARY KEY, tags TEXT)");
+                } catch (Throwable ignore) {
+                }
+            }
             if (oldVersion < 5) {
                 try {
                     // everything kept before this version counts as already seen, so the new counter starts empty
