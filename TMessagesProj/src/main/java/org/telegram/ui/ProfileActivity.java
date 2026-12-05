@@ -16474,10 +16474,22 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
 
         final TextView customChip = buildEdgeChip(context, "+ свой");
+        // outlined instead of filled, so it reads as an action and never blends with the selected tags
+        final GradientDrawable addTagBg = new GradientDrawable();
+        addTagBg.setCornerRadius(AndroidUtilities.dp(9));
+        addTagBg.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+        addTagBg.setStroke(AndroidUtilities.dp(1), accent);
+        customChip.setBackground(addTagBg);
+        customChip.setTextColor(accent);
         customChip.setOnClickListener(v -> {
-            final android.widget.EditText nameField = new android.widget.EditText(context);
-            nameField.setHint(org.telegram.messenger.EdgeConfig.tr("tag", "тег"));
-            nameField.setTextSize(16);
+            final EditTextBoldCursor nameField = new EditTextBoldCursor(context);
+            nameField.setTextSize(17);
+            nameField.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+            nameField.setHintText(org.telegram.messenger.EdgeConfig.tr("tag", "тег"));
+            nameField.setHintColor(gray);
+            nameField.setCursorColor(accent);
+            nameField.setLineColors(accent, accent, accent);
+            nameField.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(10), AndroidUtilities.dp(24), AndroidUtilities.dp(10));
             new AlertDialog.Builder(getParentActivity(), resourcesProvider)
                     .setTitle(org.telegram.messenger.EdgeConfig.tr("Custom tag", "Свой тег"))
                     .setView(nameField)
