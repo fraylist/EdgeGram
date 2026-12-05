@@ -2975,13 +2975,13 @@ public class LocaleController {
             final String time = getInstance().getFormatterDay().format(new Date(seen * 1000L));
             final boolean sameYear = now.get(Calendar.YEAR) == when.get(Calendar.YEAR);
             if (sameYear && now.get(Calendar.DAY_OF_YEAR) == when.get(Calendar.DAY_OF_YEAR)) {
-                return EdgeConfig.tr("approx. at ", "примерно в ") + time;
+                return EdgeConfig.tr("last seen about ", "был(а) примерно в ") + time;
             }
             if (sameYear && now.get(Calendar.DAY_OF_YEAR) - when.get(Calendar.DAY_OF_YEAR) == 1) {
-                return EdgeConfig.tr("approx. yesterday at ", "примерно вчера в ") + time;
+                return EdgeConfig.tr("last seen yesterday about ", "был(а) примерно вчера в ") + time;
             }
             final String day = getInstance().getFormatterDayMonth().format(new Date(seen * 1000L));
-            return EdgeConfig.tr("approx. ", "примерно ") + day + " " + time;
+            return EdgeConfig.tr("last seen ", "был(а) примерно ") + day + EdgeConfig.tr(" at ", " в ") + time;
         } catch (Throwable e) {
             return "";
         }
