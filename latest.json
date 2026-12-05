@@ -1,15 +1,15 @@
 {
-  "versionCode": 73239,
-  "versionName": "13.2.2 r23",
-  "changelog": "• Поиск по настройкам — ищет и по русским, и по английским названиям\n• Сворачиваемые группы настроек со счётчиком «2 из 2» и тумблером на всю группу\n• Дневник чатов в HTML — все сохранённые удалёнки и правки одним файлом\n• Полоса у удалёнок больше не дублируется в альбомах\n• Свой профиль не показывает «онлайн», когда включён призрак",
+  "versionCode": 73249,
+  "versionName": "13.2.2 r24",
+  "changelog": "• Новый экран «Все удалёнки»: всё сохранённое в одном списке, с поиском и фильтрами\n• Исключения чатов — из «Всех удалёнок» можно убрать чаты, которые не нужно сохранять\n• Автоочистка старых удалёнок по возрасту: 30, 90 или 365 дней\n• «Режим шпиона» разбит на карточки, а «последний онлайн» читается как «был(а) примерно в 14:20»\n• FAQ в приложении теперь на русском и на английском",
   "force": false,
   "minVersion": 73120,
   "arm64": {
-    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r23/EdgeGram-13.2.2-r23-arm64.apk",
-    "sha256": "75eca4736644a0cbb631156586d0ddadeb9a2e14507e6e73de0b22eff2a10059"
+    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r24/EdgeGram-13.2.2-r24-arm64.apk",
+    "sha256": "6fcdd3789c2f13fe81a313ace9ae536521ffcba84018840838d2ef3c2239afdc"
   },
   "universal": {
-    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r23/EdgeGram-13.2.2-r23-universal.apk",
-    "sha256": "562023cf87048883a21ceecc5bee2a79f0893bfa8af86e60ccfa43c29360a1af"
+    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r24/EdgeGram-13.2.2-r24-universal.apk",
+    "sha256": "4a5f50f975e0d5fc985f5483a7f2e0e249ccf8d0f353000e6b2ee51843b20c3d"
   }
 }
