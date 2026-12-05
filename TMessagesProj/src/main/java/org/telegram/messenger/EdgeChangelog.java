@@ -22,6 +22,21 @@ public class EdgeChangelog {
     }
 
     public static final Entry[] ENTRIES = new Entry[]{
+            new Entry(73249, "13.2.2 r24",
+                    new String[]{
+                            "All deleted: one screen with everything kept, search and filters",
+                            "Chat exclusions: pick the chats that should not be kept",
+                            "Auto cleanup by age: keep deleted messages for 30, 90 or 365 days",
+                            "Spy mode is split into cards, and last seen reads like a human, not a timestamp",
+                            "The FAQ inside the app is now in both Russian and English"
+                    },
+                    new String[]{
+                            "«Все удалёнки»: всё сохранённое в одном списке, с поиском и фильтрами",
+                            "Исключения чатов: ненужные чаты можно не сохранять",
+                            "Автоочистка по возрасту: хранить удалёнки 30, 90 или 365 дней",
+                            "«Режим шпиона» разбит на карточки, а «последний онлайн» читается по-человечески",
+                            "FAQ в приложении теперь на русском и на английском"
+                    }),
             new Entry(73239, "13.2.2 r23",
                     new String[]{
                             "Settings search that finds both Russian and English names",
