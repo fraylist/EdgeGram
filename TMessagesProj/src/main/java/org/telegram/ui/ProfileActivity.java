@@ -16512,6 +16512,35 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         refresh[0].run();
 
         final EditTextBoldCursor noteField = new EditTextBoldCursor(context);
+        final LinearLayout formatRow = new LinearLayout(context);
+        formatRow.setOrientation(LinearLayout.HORIZONTAL);
+        content.addView(formatRow, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 8));
+
+        final String[] formatLabels = new String[]{"B", "I", "U", "S"};
+        final int[] formatStyles = new int[]{
+                android.graphics.Typeface.BOLD,
+                android.graphics.Typeface.ITALIC,
+                android.graphics.Typeface.NORMAL,
+                android.graphics.Typeface.NORMAL
+        };
+        for (int i = 0; i < formatLabels.length; i++) {
+            final int kind = i;
+            final TextView formatButton = buildEdgeFormatButton(context, formatLabels[i], formatStyles[i]);
+            if (i == 2) {
+                formatButton.setPaintFlags(formatButton.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+            } else if (i == 3) {
+                formatButton.setPaintFlags(formatButton.getPaintFlags() | android.graphics.Paint.STRIKE_THRU_TEXT_FLAG);
+            }
+            formatButton.setOnClickListener(v -> {
+                if (!applyEdgeFormat(noteField, kind)) {
+                    android.widget.Toast.makeText(getContext(),
+                            org.telegram.messenger.EdgeConfig.tr("Select the text first", "Сначала выдели текст"),
+                            android.widget.Toast.LENGTH_SHORT).show();
+                }
+            });
+            formatRow.addView(formatButton, LayoutHelper.createLinear(42, 38, 0, 0, 8, 0));
+        }
+
         noteField.setTextSize(16);
         noteField.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
         noteField.setBackground(null);
@@ -16522,6 +16551,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         final TLRPC.UserFull full = getMessagesController().getUserFull(userId);
         if (full != null && full.note != null) {
             noteField.setText(full.note.text);
+            org.telegram.messenger.EdgeNoteFormat.applyEntities(noteField.getText(), full.note);
         }
 
         final android.widget.FrameLayout fieldWrap = new android.widget.FrameLayout(context);
@@ -16598,8 +16628,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             final TLRPC.UserFull userFull = getMessagesController().getUserFull(userId);
             final TLRPC.TL_updateContactNote req = new TLRPC.TL_updateContactNote();
             req.id = getMessagesController().getInputUser(userId);
-            req.note = new TLRPC.TL_textWithEntities();
-            req.note.text = text;
+            req.note = org.telegram.messenger.EdgeNoteFormat.toEntities(noteField.getText());
             if (userFull != null) {
                 if (text.length() > 0) {
                     userFull.flags2 |= TLObject.FLAG_22;
@@ -16627,6 +16656,95 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         chip.setGravity(Gravity.CENTER);
         chip.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(5), AndroidUtilities.dp(10), AndroidUtilities.dp(5));
         return chip;
+    }
+
+    private TextView buildEdgeFormatButton(Context context, String text, int typeface) {
+        final TextView view = new TextView(context);
+        view.setText(text);
+        view.setTextSize(16);
+        view.setGravity(Gravity.CENTER);
+        view.setTypeface(android.graphics.Typeface.DEFAULT, typeface);
+        view.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        final GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(AndroidUtilities.dp(10));
+        bg.setColor(Theme.getColor(Theme.key_windowBackgroundGray));
+        view.setBackground(bg);
+        return view;
+    }
+
+    /** Applies or removes bold, italic, underline or strike through on the selected note text. */
+    private boolean applyEdgeFormat(EditTextBoldCursor field, int kind) {
+        int start = field.getSelectionStart();
+        int end = field.getSelectionEnd();
+        if (start < 0 || end < 0 || start == end) {
+            // nothing selected: the whole note is a short text, so the button works on all of it
+            start = 0;
+            end = field.length();
+        }
+        if (start < 0 || end < 0 || start == end) {
+            return false;
+        }
+        final int s = Math.min(start, end);
+        final int e = Math.max(start, end);
+        final android.text.Editable editable = field.getText();
+        switch (kind) {
+            case 0:
+                toggleEdgeStyle(editable, s, e, android.graphics.Typeface.BOLD);
+                break;
+            case 1:
+                toggleEdgeStyle(editable, s, e, android.graphics.Typeface.ITALIC);
+                break;
+            case 2:
+                toggleEdgeMark(editable, s, e, true);
+                break;
+            case 3:
+                toggleEdgeMark(editable, s, e, false);
+                break;
+        }
+        field.setSelection(s, e);
+        return true;
+    }
+
+    private void toggleEdgeStyle(android.text.Editable editable, int s, int e, int bit) {
+        int current = 0;
+        for (android.text.style.StyleSpan span : editable.getSpans(s, e, android.text.style.StyleSpan.class)) {
+            current |= span.getStyle();
+        }
+        final int target = current ^ bit;
+        for (android.text.style.StyleSpan span : editable.getSpans(s, e, android.text.style.StyleSpan.class)) {
+            final int spanStart = editable.getSpanStart(span);
+            final int spanEnd = editable.getSpanEnd(span);
+            editable.removeSpan(span);
+            if (spanStart < s) {
+                editable.setSpan(new android.text.style.StyleSpan(span.getStyle()), spanStart, s, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+            if (spanEnd > e) {
+                editable.setSpan(new android.text.style.StyleSpan(span.getStyle()), e, spanEnd, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+        }
+        if (target != 0) {
+            editable.setSpan(new android.text.style.StyleSpan(target), s, e, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+    }
+
+    private void toggleEdgeMark(android.text.Editable editable, int s, int e, boolean underline) {
+        if (underline) {
+            final boolean present = editable.getSpans(s, e, android.text.style.UnderlineSpan.class).length > 0;
+            for (android.text.style.UnderlineSpan span : editable.getSpans(s, e, android.text.style.UnderlineSpan.class)) {
+                editable.removeSpan(span);
+            }
+            if (!present) {
+                editable.setSpan(new android.text.style.UnderlineSpan(), s, e, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+        } else {
+            final boolean present = editable.getSpans(s, e, android.text.style.StrikethroughSpan.class).length > 0;
+            for (android.text.style.StrikethroughSpan span : editable.getSpans(s, e, android.text.style.StrikethroughSpan.class)) {
+                editable.removeSpan(span);
+            }
+            if (!present) {
+                editable.setSpan(new android.text.style.StrikethroughSpan(), s, e, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+        }
     }
 
     private boolean editNotes(View view, int position) {
