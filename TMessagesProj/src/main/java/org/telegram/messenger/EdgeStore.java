@@ -305,6 +305,7 @@ public class EdgeStore {
                 return;
             }
             ensureLoaded();
+            pruneIfNeeded();
             final int now = (int) (System.currentTimeMillis() / 1000);
             final HashMap<Long, ArrayList<Integer>> byDialog = new HashMap<>();
             synchronized (this) {
@@ -520,6 +521,55 @@ public class EdgeStore {
             FileLog.e(e);
         }
         return r;
+    }
+
+    /** Runs the age-based cleanup at most once a day, on the background queue. */
+    public void pruneIfNeeded() {
+        final int days = EdgeConfig.retentionDays();
+        if (days <= 0) {
+            return;
+        }
+        Utilities.globalQueue.postRunnable(() -> {
+            if (EdgeConfig.shouldPruneToday()) {
+                pruneOlderThan(days);
+            }
+        });
+    }
+
+    /** Removes saved deleted messages and edits older than the given number of days. Runs off the UI thread. */
+    public synchronized int pruneOlderThan(int days) {
+        if (days <= 0) {
+            return 0;
+        }
+        int removed = 0;
+        try {
+            ensureLoaded();
+            final int cutoff = (int) (System.currentTimeMillis() / 1000) - days * 86400;
+            Cursor c = db().rawQuery("SELECT COUNT(*) FROM deleted WHERE date < " + cutoff, null);
+            if (c.moveToFirst()) {
+                removed += c.getInt(0);
+            }
+            c.close();
+            c = db().rawQuery("SELECT COUNT(*) FROM edits WHERE date < " + cutoff, null);
+            if (c.moveToFirst()) {
+                removed += c.getInt(0);
+            }
+            c.close();
+            if (removed > 0) {
+                db().execSQL("DELETE FROM deleted WHERE date < " + cutoff);
+                db().execSQL("DELETE FROM edits WHERE date < " + cutoff);
+                deleted.clear();
+                deletedUnread.clear();
+                edited.clear();
+                loaded = false;
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+        if (removed > 0) {
+            invalidateDeletedCounts(account);
+        }
+        return removed;
     }
 
     public synchronized void clearAll() {

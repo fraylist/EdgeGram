@@ -2963,6 +2963,30 @@ public class LocaleController {
         return formatUserStatus(currentAccount, user, isOnline, null);
     }
 
+    /** «примерно в 21:14» / «примерно вчера в 21:14» / «примерно 4 дек. 21:14» — the last time we saw the person online. */
+    public static String formatApproxLastSeen(int seen) {
+        try {
+            if (seen <= 0) {
+                return "";
+            }
+            final Calendar now = Calendar.getInstance();
+            final Calendar when = Calendar.getInstance();
+            when.setTimeInMillis(seen * 1000L);
+            final String time = getInstance().getFormatterDay().format(new Date(seen * 1000L));
+            final boolean sameYear = now.get(Calendar.YEAR) == when.get(Calendar.YEAR);
+            if (sameYear && now.get(Calendar.DAY_OF_YEAR) == when.get(Calendar.DAY_OF_YEAR)) {
+                return EdgeConfig.tr("approx. at ", "примерно в ") + time;
+            }
+            if (sameYear && now.get(Calendar.DAY_OF_YEAR) - when.get(Calendar.DAY_OF_YEAR) == 1) {
+                return EdgeConfig.tr("approx. yesterday at ", "примерно вчера в ") + time;
+            }
+            final String day = getInstance().getFormatterDayMonth().format(new Date(seen * 1000L));
+            return EdgeConfig.tr("approx. ", "примерно ") + day + " " + time;
+        } catch (Throwable e) {
+            return "";
+        }
+    }
+
     public static String formatUserStatus(int currentAccount, TLRPC.User user, boolean[] isOnline, boolean[] madeShorter) {
         if (user != null && user.status != null && user.status.expires > 0 && EdgeConfig.get(EdgeConfig.SAVE_LAST_SEEN, true)) {
             EdgeConfig.rememberLastSeen(user.id, Math.min(user.status.expires, ConnectionsManager.getInstance(currentAccount).getCurrentTime()));
@@ -2970,7 +2994,10 @@ public class LocaleController {
         if (user != null && user.status != null && user.status.expires <= 0 && EdgeConfig.get(EdgeConfig.SAVE_LAST_SEEN, true)) {
             int seen = EdgeConfig.getLastSeen(user.id);
             if (seen > 0 && !MessagesController.getInstance(currentAccount).onlinePrivacy.containsKey(user.id)) {
-                return EdgeConfig.tr("approx. ", "примерно ") + formatDateOnline(seen, madeShorter);
+                final String approx = formatApproxLastSeen(seen);
+                if (approx != null && !approx.isEmpty()) {
+                    return approx;
+                }
             }
         }
         if (user != null && user.status != null && user.status.expires == 0) {

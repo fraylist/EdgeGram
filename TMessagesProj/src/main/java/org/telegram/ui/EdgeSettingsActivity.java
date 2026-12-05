@@ -103,6 +103,7 @@ public class EdgeSettingsActivity extends UniversalFragment {
     private static final int ID_BACKUP_IMPORT = 48;
     private static final int ID_DIARY = 79;
     private static final int ID_ALL_DELETED = 80;
+    private static final int ID_RETENTION = 82;
     private static final int REQ_BACKUP_EXPORT = 4201;
     private static final int REQ_BACKUP_IMPORT = 4202;
     private static final int REQ_DIARY = 4203;
@@ -692,7 +693,9 @@ public class EdgeSettingsActivity extends UniversalFragment {
     }
 
     private void fillSpy(ArrayList<UItem> items) {
-        items.add(UItem.asHeader(t("Spy mode", "Режим шпиона")));
+        org.telegram.messenger.EdgeStore.getInstance(currentAccount).pruneIfNeeded();
+
+        items.add(UItem.asHeader(t("Saving", "Сохранение")));
         items.add(check(ID_KEEP_DELETED, t("Keep deleted messages", "Сохранять удалённые сообщения"),
                 t("They stay in the chat with a mark", "Остаются в чате с пометкой"), EdgeConfig.keepDeleted()));
         items.add(check(ID_KEEP_DIALOGS, t("Keep deleted chats", "Сохранять удалённые чаты"),
@@ -704,16 +707,79 @@ public class EdgeSettingsActivity extends UniversalFragment {
         items.add(check(ID_KEEP_EDITS, t("Keep edit history", "Сохранять историю правок"),
                 t("Long-press an edited message \u2192 \"Edit history\"", "Долгое нажатие на изменённое сообщение \u2192 «История правок»"), EdgeConfig.keepEdits()));
         items.add(UItem.asShadow(null));
-        items.add(check(ID_LAST_SEEN, t("Keep last seen", "Сохранять последний онлайн"),
-                t("Remembers the last exact time you saw a person online and shows it as approximate when their status is hidden", "Запоминает последнее точное время, когда вы видели человека в сети, и показывает его как примерное, если статус скрыт"), EdgeConfig.get(EdgeConfig.SAVE_LAST_SEEN, true)));
-        items.add(UItem.asShadow(null));
+
+        items.add(UItem.asHeader(t("Database", "База")));
         items.add(UItem.asButton(ID_ALL_DELETED, t("All deleted", "Все удалёнки"),
-                t("Everything kept, across all chats", "Всё сохранённое по всем чатам")));
+                t("Browse, search, export", "Листать, искать, выгружать")));
         items.add(UItem.asButton(ID_DIARY, t("Diary in HTML", "Дневник в HTML"),
                 t("All deleted messages and edits in one file", "Все удалёнки и правки одним файлом")));
         items.add(UItem.asButton(ID_STATS, t("Storage", "Хранилище"), statsText()));
+        items.add(UItem.asButton(ID_RETENTION, t("Keep for", "Хранить"), retentionLabel()));
         items.add(UItem.asButton(ID_CLEAR, t("Clear saved history", "Очистить сохранённую историю")));
-        items.add(UItem.asShadow(t("Only messages already loaded on this device can be kept. Clearing removes the \"deleted\" marks and edit history.", "Сохраняются только сообщения, уже загруженные на это устройство. Очистка убирает метки «удалено» и историю правок.")));
+        items.add(UItem.asShadow(t("Only messages already loaded on this device can be kept. Clearing removes the \"deleted\" marks and edit history.",
+                "Сохраняются только сообщения, уже загруженные на это устройство. Очистка убирает метки «удалено» и историю правок.")));
+
+        items.add(UItem.asHeader(t("Online status", "Статус в сети")));
+        items.add(check(ID_LAST_SEEN, t("Keep last seen", "Сохранять последний онлайн"),
+                t("Remembers the last exact time you saw a person online and shows \u00ABapprox. at 21:14\u00BB when their status is hidden",
+                        "Запоминает последнее точное время, когда вы видели человека в сети, и показывает \u00ABпримерно в 21:14\u00BB, если статус скрыт"),
+                EdgeConfig.get(EdgeConfig.SAVE_LAST_SEEN, true)));
+        items.add(UItem.asShadow(null));
+    }
+
+    private String retentionLabel() {
+        final int days = EdgeConfig.retentionDays();
+        if (days <= 0) {
+            return t("forever", "бесконечно");
+        }
+        if (days == 30) {
+            return t("30 days", "30 дней");
+        }
+        if (days == 90) {
+            return t("90 days", "90 дней");
+        }
+        if (days == 365) {
+            return t("a year", "1 год");
+        }
+        return days + " " + t("days", "дн.");
+    }
+
+    private void showRetentionDialog() {
+        final android.content.Context ctx = getParentActivity() != null ? getParentActivity() : getContext();
+        if (ctx == null) {
+            return;
+        }
+        final int[] values = {0, 30, 90, 365};
+        final String[] labels = {
+                t("Forever", "Бесконечно"),
+                t("30 days", "30 дней"),
+                t("90 days", "90 дней"),
+                t("A year", "1 год")
+        };
+        final org.telegram.ui.ActionBar.AlertDialog.Builder builder = new org.telegram.ui.ActionBar.AlertDialog.Builder(ctx);
+        builder.setTitle(t("Keep deleted messages for", "Сколько хранить удалёнки"));
+        builder.setItems(labels, (dialog, which) -> {
+            final int days = values[which];
+            EdgeConfig.setRetentionDays(days);
+            refreshViews();
+            if (days > 0) {
+                org.telegram.messenger.Utilities.globalQueue.postRunnable(() -> {
+                    final int removed = org.telegram.messenger.EdgeStore.getInstance(currentAccount).pruneOlderThan(days);
+                    org.telegram.messenger.AndroidUtilities.runOnUIThread(() -> {
+                        if (getContext() != null) {
+                            android.widget.Toast.makeText(getContext(),
+                                    removed > 0
+                                            ? t("Removed old records: ", "Удалено старых записей: ") + removed
+                                            : t("Nothing older than that", "Старше этого ничего нет"),
+                                    android.widget.Toast.LENGTH_SHORT).show();
+                        }
+                        refreshViews();
+                    });
+                });
+            }
+        });
+        builder.setNegativeButton(t("Cancel", "Отмена"), null);
+        builder.show();
     }
 
     private String statsText() {
@@ -1724,6 +1790,10 @@ public class EdgeSettingsActivity extends UniversalFragment {
             }
             case ID_ALL_DELETED: {
                 presentFragment(new EdgeDeletedActivity());
+                return;
+            }
+            case ID_RETENTION: {
+                showRetentionDialog();
                 return;
             }
             case ID_WAKE_LOCK: {

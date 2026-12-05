@@ -70,6 +70,33 @@ public class EdgeConfig {
         return get(KEEP_DELETED, true);
     }
 
+    /** How many days of saved deleted messages and edits to keep. 0 means keep forever. */
+    public static final String RETENTION_DAYS = "retentionDays";
+    private static final String RETENTION_LAST_PRUNE = "retentionLastPrune";
+
+    public static int retentionDays() {
+        return getInt(RETENTION_DAYS, 0);
+    }
+
+    public static void setRetentionDays(int days) {
+        putInt(RETENTION_DAYS, Math.max(0, days));
+    }
+
+    /** True at most once per day, so the cleanup does not run on every screen open. */
+    public static boolean shouldPruneToday() {
+        try {
+            final int now = (int) (System.currentTimeMillis() / 1000);
+            final int last = getInt(RETENTION_LAST_PRUNE, 0);
+            if (now - last < 86400) {
+                return false;
+            }
+            putInt(RETENTION_LAST_PRUNE, now);
+            return true;
+        } catch (Throwable ignore) {
+            return false;
+        }
+    }
+
     public static boolean keepEdits() {
         return get(KEEP_EDITS, true);
     }
