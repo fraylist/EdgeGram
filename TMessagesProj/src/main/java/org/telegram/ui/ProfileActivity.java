@@ -16513,11 +16513,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         final EditTextBoldCursor noteField = new EditTextBoldCursor(context);
         noteField.setTextSize(16);
-        noteField.setHintText(org.telegram.messenger.EdgeConfig.tr("Write a note…", "Напиши что-нибудь…"));
         noteField.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
-        noteField.setHintColor(gray);
         noteField.setBackground(null);
-        noteField.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(10), AndroidUtilities.dp(14), AndroidUtilities.dp(10));
+        noteField.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(12), AndroidUtilities.dp(16), AndroidUtilities.dp(12));
         noteField.setMinLines(2);
         noteField.setMaxLines(6);
         noteField.setGravity(Gravity.TOP | Gravity.LEFT);
@@ -16525,11 +16523,39 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (full != null && full.note != null) {
             noteField.setText(full.note.text);
         }
+
+        final android.widget.FrameLayout fieldWrap = new android.widget.FrameLayout(context);
         final GradientDrawable fieldBg = new GradientDrawable();
         fieldBg.setCornerRadius(AndroidUtilities.dp(14));
         fieldBg.setColor(Theme.getColor(Theme.key_windowBackgroundGray));
-        noteField.setBackground(fieldBg);
-        content.addView(noteField, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 14));
+        fieldWrap.setBackground(fieldBg);
+        fieldWrap.addView(noteField, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        final TextView noteHint = new TextView(context);
+        noteHint.setTextSize(14);
+        noteHint.setTextColor(gray);
+        noteHint.setText(org.telegram.messenger.EdgeConfig.tr("Write a note…", "Напиши что-нибудь…"));
+        noteHint.setVisibility(noteField.length() == 0 ? View.VISIBLE : View.GONE);
+        fieldWrap.addView(noteHint, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT, 17, 13, 17, 0));
+        fieldWrap.setOnClickListener(v -> {
+            noteField.requestFocus();
+            AndroidUtilities.showKeyboard(noteField);
+        });
+        noteField.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable s) {
+                noteHint.setVisibility(s.length() == 0 ? View.VISIBLE : View.GONE);
+            }
+        });
+        content.addView(fieldWrap, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 14));
 
         final LinearLayout buttons = new LinearLayout(context);
         buttons.setOrientation(LinearLayout.HORIZONTAL);
@@ -16538,6 +16564,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         final BottomSheet.Builder builder = new BottomSheet.Builder(getParentActivity(), false, resourcesProvider);
         builder.setCustomView(content);
         final BottomSheet sheet = builder.show();
+        sheet.setFocusable(true);
+        noteField.setFocusableInTouchMode(true);
+        AndroidUtilities.runOnUIThread(() -> {
+            noteField.requestFocus();
+            AndroidUtilities.showKeyboard(noteField);
+        }, 250);
 
         final TextView cancel = new TextView(context);
         cancel.setTextSize(15);
