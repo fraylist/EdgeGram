@@ -486,7 +486,7 @@ public class EdgeStore {
         }
         final File source;
         try {
-            source = FileLoader.getInstance(account).getPathToAttach(object, true);
+            source = FileLoader.getInstance(account).getPathToMessage(message);
         } catch (Throwable e) {
             return;
         }
