@@ -1,15 +1,15 @@
 {
-  "versionCode": 73249,
-  "versionName": "13.2.2 r24",
-  "changelog": "• Новый экран «Все удалёнки»: всё сохранённое в одном списке, с поиском и фильтрами\n• Исключения чатов — из «Всех удалёнок» можно убрать чаты, которые не нужно сохранять\n• Автоочистка старых удалёнок по возрасту: 30, 90 или 365 дней\n• «Режим шпиона» разбит на карточки, а «последний онлайн» читается как «был(а) примерно в 14:20»\n• FAQ в приложении теперь на русском и на английском",
+  "versionCode": 73259,
+  "versionName": "13.2.2 r25",
+  "changelog": "• Заметки о людях в профиле: свои теги и текст, видно только тебе\n• Форматирование заметок кнопками: жирный, курсив, подчёркнутый, зачёркнутый\n• Экран «Хранилище»: сколько занимают удалёнки, лимит размера и стирание старого\n• Медиа из удалённых сообщений теперь сохраняется: превью в «Все удалёнки» и фото в HTML-дневнике\n• Числа-проценты в хранилище и ползунок больше не срабатывают от прокрутки",
   "force": false,
   "minVersion": 73120,
   "arm64": {
-    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r24/EdgeGram-13.2.2-r24-arm64.apk",
-    "sha256": "6fcdd3789c2f13fe81a313ace9ae536521ffcba84018840838d2ef3c2239afdc"
+    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r25/EdgeGram-13.2.2-r25-arm64.apk",
+    "sha256": "51ea928d065faeee8f6ba1bc6c026896be099ef2cc5e138902c53de6b52eec2d"
   },
   "universal": {
-    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r24/EdgeGram-13.2.2-r24-universal.apk",
-    "sha256": "4a5f50f975e0d5fc985f5483a7f2e0e249ccf8d0f353000e6b2ee51843b20c3d"
+    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r25/EdgeGram-13.2.2-r25-universal.apk",
+    "sha256": "f9d61f66c45ea2271f0c728d729bf9beccd263c53ced26ec59c1806ceec45baa"
   }
 }
