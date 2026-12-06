@@ -52,7 +52,7 @@ public class EdgeDiary {
      * @param hits  every saved row, newest first (kind 0 = deleted, 1 = edit)
      * @param names dialog id to a human readable name
      */
-    public static String buildHtml(ArrayList<EdgeStore.Hit> hits, HashMap<Long, String> names) {
+    public static String buildHtml(ArrayList<EdgeStore.Hit> hits, HashMap<Long, String> names, int account) {
         final String deletedLabel = EdgeConfig.tr("deleted", "удалено");
         final String editLabel = EdgeConfig.tr("edited", "правка");
         final String wasLabel = EdgeConfig.tr("was", "было");
@@ -88,6 +88,7 @@ public class EdgeDiary {
         b.append(".msg{padding:10px 0;border-top:1px solid #eef0f3}.msg:first-of-type{border-top:none}");
         b.append(".date{color:#9aa3ad;font-size:12px;margin-bottom:5px}");
         b.append(".text{white-space:pre-wrap;font-size:14px;line-height:1.45}");
+        b.append(".media img{display:block;max-width:100%;max-height:420px;width:auto;border-radius:12px;margin:8px 0 4px}");
         b.append(".badge{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;margin-right:7px;vertical-align:1px}");
         b.append(".del{background:#fdecec;color:#c0392b}.edit{background:#eef4ff;color:#2563eb}");
         b.append(".old{color:#c0392b;text-decoration:line-through}.new{color:#1d9d54}");
@@ -152,7 +153,35 @@ public class EdgeDiary {
                 b.append("<div class=\"msg\"><div class=\"date\">").append(date(h.date)).append("</div>");
                 if (h.kind == 0) {
                     b.append("<span class=\"badge del\">").append(deletedLabel).append("</span>");
-                    b.append("<span class=\"text\">").append(esc(h.text == null ? EdgeConfig.tr("no text", "без текста") : h.text)).append("</span>");
+                    final boolean mediaOnly = h.mediaType != 0 &&
+                            (h.text == null || h.text.equalsIgnoreCase(EdgeConfig.tr("photo", "фото"))
+                                    || h.text.equalsIgnoreCase(EdgeConfig.tr("file", "файл")));
+                    if (h.mediaType != 0) {
+                        final String typeLabel = h.mediaType == 1 ? EdgeConfig.tr("photo", "фото")
+                                : h.mediaType == 2 ? EdgeConfig.tr("video", "видео") : EdgeConfig.tr("file", "файл");
+                        String image = null;
+                        if (h.mediaType == 1) {
+                            try {
+                                final java.io.File file = EdgeStore.getInstance(account).mediaFile(h.mediaPath);
+                                if (file != null) {
+                                    image = inlineImage(file);
+                                }
+                            } catch (Throwable ignore) {
+                            }
+                        }
+                        if (image != null) {
+                            b.append("<div class=\"media\"><img src=\"").append(image).append("\" alt=\"\"></div>");
+                        } else {
+                            b.append("<span class=\"text\">").append(typeLabel);
+                            if (h.mediaSize > 0) {
+                                b.append(" \u00B7 ").append(esc(org.telegram.ui.Components.EdgeStorageChart.formatSize(h.mediaSize)));
+                            }
+                            b.append("</span>");
+                        }
+                    }
+                    if (!mediaOnly) {
+                        b.append("<span class=\"text\">").append(esc(h.text == null ? EdgeConfig.tr("no text", "без текста") : h.text)).append("</span>");
+                    }
                 } else {
                     b.append("<span class=\"badge edit\">").append(editLabel).append("</span>");
                     b.append("<span class=\"text\">");
@@ -172,6 +201,28 @@ public class EdgeDiary {
                 "Сделано в EdgeGram. Файл остаётся у вас.")).append("</div>");
         b.append("</body></html>");
         return b.toString();
+    }
+
+    private static String inlineImage(java.io.File file) {
+        try {
+            final long size = file.length();
+            if (size <= 0 || size > 2L * 1024 * 1024) {
+                return null;
+            }
+            final byte[] data = new byte[(int) size];
+            try (java.io.FileInputStream in = new java.io.FileInputStream(file)) {
+                int offset = 0;
+                int read;
+                while (offset < data.length && (read = in.read(data, offset, data.length - offset)) > 0) {
+                    offset += read;
+                }
+            }
+            final String name = file.getName().toLowerCase();
+            final String mime = name.endsWith(".png") ? "image/png" : "image/jpeg";
+            return "data:" + mime + ";base64," + android.util.Base64.encodeToString(data, android.util.Base64.NO_WRAP);
+        } catch (Throwable e) {
+            return null;
+        }
     }
 
     public static String suggestedFileName() {

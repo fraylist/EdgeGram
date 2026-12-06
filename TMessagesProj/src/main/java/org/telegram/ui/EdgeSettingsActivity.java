@@ -952,7 +952,7 @@ public class EdgeSettingsActivity extends UniversalFragment {
                 org.telegram.messenger.Utilities.globalQueue.postRunnable(() -> {
                     boolean ok = false;
                     try {
-                        final String html = EdgeDiary.buildHtml(hits, names);
+                        final String html = EdgeDiary.buildHtml(hits, names, currentAccount);
                         java.io.OutputStream os = ctx.getContentResolver().openOutputStream(uri);
                         if (os != null) {
                             os.write(html.getBytes("UTF-8"));
