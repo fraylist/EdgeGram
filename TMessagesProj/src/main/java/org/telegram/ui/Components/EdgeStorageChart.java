@@ -17,6 +17,7 @@ public class EdgeStorageChart extends View {
     public static final int COLOR_EDITS = 0xff58cc84;
     public static final int COLOR_PHOTO = 0xff57c4c4;
     public static final int COLOR_FILES = 0xffe8a33d;
+    public static final int COLOR_VIDEO = 0xff7b6cf6;
 
     private final Paint arcPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -26,6 +27,9 @@ public class EdgeStorageChart extends View {
 
     private long deletedBytes;
     private long editsBytes;
+    private long photoBytes;
+    private long videoBytes;
+    private long fileBytes;
 
     public EdgeStorageChart(Context context) {
         super(context);
@@ -45,6 +49,18 @@ public class EdgeStorageChart extends View {
     public void setData(long deleted, long edits) {
         deletedBytes = Math.max(0, deleted);
         editsBytes = Math.max(0, edits);
+        photoBytes = 0;
+        videoBytes = 0;
+        fileBytes = 0;
+        invalidate();
+    }
+
+    public void setData(long deleted, long edits, long photos, long videos, long files) {
+        deletedBytes = Math.max(0, deleted);
+        editsBytes = Math.max(0, edits);
+        photoBytes = Math.max(0, photos);
+        videoBytes = Math.max(0, videos);
+        fileBytes = Math.max(0, files);
         invalidate();
     }
 
@@ -69,6 +85,15 @@ public class EdgeStorageChart extends View {
         return number + " " + units[unit];
     }
 
+    private void drawSegment(Canvas canvas, float start, long bytes, long total, int color) {
+        if (bytes <= 0 || total <= 0) {
+            return;
+        }
+        final float sweep = 360f * bytes / total;
+        arcPaint.setColor(color);
+        canvas.drawArc(rect, start, Math.max(0.6f, sweep - 1.2f), false, arcPaint);
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
         final int w = getWidth();
@@ -81,18 +106,19 @@ public class EdgeStorageChart extends View {
 
         canvas.drawCircle(cx, cy, radius, trackPaint);
 
-        final long total = deletedBytes + editsBytes;
+        final long total = deletedBytes + editsBytes + photoBytes + videoBytes + fileBytes;
         if (total > 0) {
             float start = -90f;
-            final float deletedSweep = 360f * deletedBytes / total;
-            final float editsSweep = 360f * editsBytes / total;
-
-            arcPaint.setColor(COLOR_DELETED);
-            canvas.drawArc(rect, start, Math.max(0.6f, deletedSweep - 1.2f), false, arcPaint);
-            start += deletedSweep;
-
-            arcPaint.setColor(COLOR_EDITS);
-            canvas.drawArc(rect, start, Math.max(0.6f, editsSweep - 1.2f), false, arcPaint);
+            final int[] sweeps = new int[]{0};
+            drawSegment(canvas, start, deletedBytes, total, COLOR_DELETED);
+            start += 360f * deletedBytes / total;
+            drawSegment(canvas, start, editsBytes, total, COLOR_EDITS);
+            start += 360f * editsBytes / total;
+            drawSegment(canvas, start, photoBytes, total, COLOR_PHOTO);
+            start += 360f * photoBytes / total;
+            drawSegment(canvas, start, videoBytes, total, COLOR_VIDEO);
+            start += 360f * videoBytes / total;
+            drawSegment(canvas, start, fileBytes, total, COLOR_FILES);
         }
 
         bigPaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));

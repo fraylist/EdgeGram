@@ -224,19 +224,29 @@ public class EdgeDeletedActivity extends UniversalFragment {
         row.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(8), AndroidUtilities.dp(16), AndroidUtilities.dp(8));
 
         final String name = chatName(h.uid);
-        final TextView avatar = new TextView(ctx);
-        avatar.setGravity(Gravity.CENTER);
-        avatar.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
-        avatar.setTextColor(0xFFFFFFFF);
-        avatar.setTypeface(AndroidUtilities.bold());
-        avatar.setText(name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase());
-        final GradientDrawable oval = new GradientDrawable();
-        oval.setShape(GradientDrawable.OVAL);
-        oval.setColor(avatarColor(h.uid));
-        avatar.setBackground(oval);
+        final View avatarView;
+        final java.io.File mediaFile = h.mediaPath != null
+                ? EdgeStore.getInstance(currentAccount).mediaFile(h.mediaPath) : null;
+        if (mediaFile != null) {
+            final org.telegram.ui.Components.EdgeMediaThumb thumb = new org.telegram.ui.Components.EdgeMediaThumb(ctx);
+            thumb.setMedia(mediaFile.getAbsolutePath(), h.mediaType);
+            avatarView = thumb;
+        } else {
+            final TextView avatar = new TextView(ctx);
+            avatar.setGravity(Gravity.CENTER);
+            avatar.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+            avatar.setTextColor(0xFFFFFFFF);
+            avatar.setTypeface(AndroidUtilities.bold());
+            avatar.setText(name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase());
+            final GradientDrawable oval = new GradientDrawable();
+            oval.setShape(GradientDrawable.OVAL);
+            oval.setColor(avatarColor(h.uid));
+            avatar.setBackground(oval);
+            avatarView = avatar;
+        }
         LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(AndroidUtilities.dp(42), AndroidUtilities.dp(42));
         ap.rightMargin = AndroidUtilities.dp(12);
-        row.addView(avatar, ap);
+        row.addView(avatarView, ap);
 
         final LinearLayout column = new LinearLayout(ctx);
         column.setOrientation(LinearLayout.VERTICAL);
@@ -296,7 +306,11 @@ public class EdgeDeletedActivity extends UniversalFragment {
             final String now = h.text == null || h.text.isEmpty() ? "—" : h.text;
             return was + " → " + now;
         }
-        return h.text == null || h.text.isEmpty() ? tr("no text", "без текста") : h.text;
+        final String base = h.text == null || h.text.isEmpty() ? tr("no text", "без текста") : h.text;
+        if (h.mediaType != 0 && h.mediaSize > 0) {
+            return base + " \u00B7 " + org.telegram.ui.Components.EdgeStorageChart.formatSize(h.mediaSize);
+        }
+        return base;
     }
 
     private String chatName(long did) {
@@ -381,7 +395,7 @@ public class EdgeDeletedActivity extends UniversalFragment {
                 final ArrayList<EdgeStore.Hit> onlyMedia = new ArrayList<>();
                 for (int i = 0; i < hits.size(); i++) {
                     final EdgeStore.Hit h = hits.get(i);
-                    if (h.kind == 0 && isMediaText(h.text)) {
+                    if (h.kind == 0 && (h.mediaType != 0 || isMediaText(h.text))) {
                         onlyMedia.add(h);
                     }
                 }
@@ -402,7 +416,7 @@ public class EdgeDeletedActivity extends UniversalFragment {
 
     private static boolean isMediaText(String text) {
         if (text == null || text.isEmpty()) {
-            return true;
+            return false;
         }
         final String[] labels = {"без текста", "фото", "файл", "геометка", "контакт", "опрос", "служебное",
                 "no text", "photo", "file", "location", "contact", "poll", "service message"};

@@ -6,6 +6,8 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
+import java.io.File;
+
 import org.telegram.tgnet.TLRPC;
 
 import java.util.ArrayList;
@@ -179,7 +181,7 @@ public class EdgeStore {
 
     private static class Helper extends SQLiteOpenHelper {
         Helper(Context context, int account) {
-            super(context, "edgegram_" + account + ".db", null, 6);
+            super(context, "edgegram_" + account + ".db", null, 7);
         }
 
         @Override
@@ -189,10 +191,17 @@ public class EdgeStore {
             db.execSQL("CREATE INDEX IF NOT EXISTS edits_idx ON edits(uid, mid)");
             db.execSQL("CREATE TABLE IF NOT EXISTS kept_dialogs(did INTEGER PRIMARY KEY, date INTEGER, name TEXT, archived INTEGER, folder INTEGER, readonly INTEGER, top INTEGER, channel INTEGER)");
             db.execSQL("CREATE TABLE IF NOT EXISTS person_notes(uid INTEGER PRIMARY KEY, tags TEXT)");
+            db.execSQL("CREATE TABLE IF NOT EXISTS media(uid INTEGER, mid INTEGER, type INTEGER, path TEXT, size INTEGER, PRIMARY KEY(uid, mid))");
         }
 
         @Override
         public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+            if (oldVersion < 7) {
+                try {
+                    db.execSQL("CREATE TABLE IF NOT EXISTS media(uid INTEGER, mid INTEGER, type INTEGER, path TEXT, size INTEGER, PRIMARY KEY(uid, mid))");
+                } catch (Throwable ignore) {
+                }
+            }
             if (oldVersion < 6) {
                 try {
                     db.execSQL("CREATE TABLE IF NOT EXISTS person_notes(uid INTEGER PRIMARY KEY, tags TEXT)");
@@ -374,6 +383,7 @@ public class EdgeStore {
             pruneIfNeeded();
             final int now = (int) (System.currentTimeMillis() / 1000);
             final HashMap<Long, ArrayList<Integer>> byDialog = new HashMap<>();
+            final ArrayList<Object[]> pendingMedia = new ArrayList<>();
             synchronized (this) {
                 SQLiteDatabase d = db();
                 d.beginTransaction();
@@ -387,10 +397,14 @@ public class EdgeStore {
                         cv.put("mid", pair[1]);
                         cv.put("date", now);
                         String text = null;
+                        TLRPC.Message message = null;
                         try {
-                            TLRPC.Message m = MessagesStorage.getInstance(account).edgeGetMessage(pair[0], (int) pair[1]);
-                            if (m != null && m.message != null) {
-                                text = m.message.length() > 500 ? m.message.substring(0, 500) : m.message;
+                            final TLRPC.Message m = MessagesStorage.getInstance(account).edgeGetMessage(pair[0], (int) pair[1]);
+                            if (m != null) {
+                                message = m;
+                                if (m.message != null) {
+                                    text = m.message.length() > 500 ? m.message.substring(0, 500) : m.message;
+                                }
                             }
                         } catch (Throwable ignore) {
                         }
@@ -400,6 +414,9 @@ public class EdgeStore {
                         cv.put("read", 0);
                         d.insertWithOnConflict("deleted", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
                         addDeletedToCache(pair[0], (int) pair[1], true);
+                        if (message != null && message.media != null) {
+                            pendingMedia.add(new Object[]{pair[0], (int) pair[1], message});
+                        }
                         ArrayList<Integer> list = byDialog.get(pair[0]);
                         if (list == null) {
                             list = new ArrayList<>();
@@ -410,6 +427,14 @@ public class EdgeStore {
                     d.setTransactionSuccessful();
                 } finally {
                     d.endTransaction();
+                }
+            }
+            for (int i = 0; i < pendingMedia.size(); i++) {
+                final Object[] item = pendingMedia.get(i);
+                try {
+                    copyMediaFile((Long) item[0], (Integer) item[1], (TLRPC.Message) item[2]);
+                } catch (Throwable e) {
+                    FileLog.e(e);
                 }
             }
             invalidateDeletedCounts(account);
@@ -423,6 +448,144 @@ public class EdgeStore {
         }
     }
 
+    /** Biggest media file we copy on deletion. */
+    private static final long MAX_MEDIA_BYTES = 40L * 1024 * 1024;
+
+    private File mediaDir() {
+        File dir = new File(ApplicationLoader.getFilesDirFixed(), "edgegram_media");
+        if (account != 0) {
+            dir = new File(dir, "acc" + account);
+        }
+        if (!dir.exists()) {
+            dir.mkdirs();
+        }
+        return dir;
+    }
+
+    /** Absolute path of a kept media file, or null when it is gone. */
+    public File mediaFile(String relativePath) {
+        if (relativePath == null || relativePath.length() == 0) {
+            return null;
+        }
+        final File file = new File(mediaDir(), relativePath);
+        return file.exists() ? file : null;
+    }
+
+    /** Copies the file of a deleted message into our own storage before Telegram drops it from the cache. */
+    private void copyMediaFile(long uid, int mid, TLRPC.Message message) {
+        final int type;
+        final org.telegram.tgnet.TLObject object;
+        if (message.media instanceof TLRPC.TL_messageMediaPhoto && message.media.photo != null) {
+            type = 1;
+            object = message.media.photo;
+        } else if (message.media instanceof TLRPC.TL_messageMediaDocument && message.media.document != null) {
+            object = message.media.document;
+            type = MessageObject.isVideoDocument(message.media.document) ? 2 : 3;
+        } else {
+            return;
+        }
+        final File source;
+        try {
+            source = FileLoader.getInstance(account).getPathToAttach(object, true);
+        } catch (Throwable e) {
+            return;
+        }
+        if (source == null || !source.isFile()) {
+            return;
+        }
+        final long size = source.length();
+        if (size <= 0 || size > MAX_MEDIA_BYTES) {
+            return;
+        }
+        String ext = "";
+        final String name = source.getName();
+        final int dot = name.lastIndexOf('.');
+        if (dot > 0) {
+            ext = name.substring(dot);
+        }
+        final File target = new File(mediaDir(), uid + "_" + mid + ext);
+        try (java.io.InputStream in = new java.io.FileInputStream(source);
+             java.io.OutputStream out = new java.io.FileOutputStream(target)) {
+            final byte[] buffer = new byte[64 * 1024];
+            int read;
+            while ((read = in.read(buffer)) > 0) {
+                out.write(buffer, 0, read);
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+            return;
+        }
+        final ContentValues cv = new ContentValues();
+        cv.put("uid", uid);
+        cv.put("mid", mid);
+        cv.put("type", type);
+        cv.put("path", target.getName());
+        cv.put("size", target.length());
+        try {
+            db().insertWithOnConflict("media", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+    }
+
+    /** {photos, videos, files} bytes. */
+    public synchronized long[] mediaBytes() {
+        final long[] result = new long[3];
+        try {
+            Cursor c = db().rawQuery("SELECT type, IFNULL(SUM(size), 0) FROM media GROUP BY type", null);
+            while (c.moveToNext()) {
+                final int type = c.getInt(0);
+                if (type >= 1 && type <= 3) {
+                    result[type - 1] += c.getLong(1);
+                }
+            }
+            c.close();
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+        return result;
+    }
+
+    /** Removes media rows and files that no longer belong to a kept deleted message. */
+    private void cleanupOrphanMedia() {
+        try {
+            final ArrayList<String> paths = new ArrayList<>();
+            Cursor c = db().rawQuery("SELECT m.path FROM media m LEFT JOIN deleted d ON d.uid = m.uid AND d.mid = m.mid WHERE d.uid IS NULL", null);
+            while (c.moveToNext()) {
+                paths.add(c.getString(0));
+            }
+            c.close();
+            db().execSQL("DELETE FROM media WHERE NOT EXISTS (SELECT 1 FROM deleted d WHERE d.uid = media.uid AND d.mid = media.mid)");
+            if (!paths.isEmpty()) {
+                final File dir = mediaDir();
+                for (int i = 0; i < paths.size(); i++) {
+                    final String path = paths.get(i);
+                    if (path != null) {
+                        new File(dir, path).delete();
+                    }
+                }
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+    }
+
+    /** Debug helper: rows in the media table and files present on disk. */
+    public synchronized String mediaDebug() {
+        int rows = 0;
+        try {
+            Cursor c = db().rawQuery("SELECT COUNT(*) FROM media", null);
+            if (c.moveToFirst()) {
+                rows = c.getInt(0);
+            }
+            c.close();
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+        String[] files = mediaDir().list();
+        int count = files == null ? 0 : files.length;
+        return rows + " rows / " + count + " files";
+    }
     /** Remembers the previous text of an edited message. Safe to call from any thread, before the new version is stored. */
     public void recordEdit(TLRPC.Message message) {
         if (message == null || message.message == null) {
@@ -462,6 +625,10 @@ public class EdgeStore {
         public int date;
         public String text;
         public String oldText;
+        /** 1 photo, 2 video, 3 file, 0 no media. */
+        public int mediaType;
+        public String mediaPath;
+        public long mediaSize;
     }
 
     private static String mediaLabel(TLRPC.Message m) {
@@ -499,9 +666,9 @@ public class EdgeStore {
             if (mode != 2) {
                 Cursor c;
                 if (q.isEmpty()) {
-                    c = db().rawQuery("SELECT uid, mid, date, text FROM deleted ORDER BY date DESC LIMIT " + limit, null);
+                    c = db().rawQuery("SELECT d.uid, d.mid, d.date, d.text, m.type, m.path, m.size FROM deleted d LEFT JOIN media m ON d.uid = m.uid AND d.mid = m.mid ORDER BY d.date DESC LIMIT " + limit, null);
                 } else {
-                    c = db().rawQuery("SELECT uid, mid, date, text FROM deleted WHERE text LIKE ? ORDER BY date DESC LIMIT " + limit, new String[]{like});
+                    c = db().rawQuery("SELECT d.uid, d.mid, d.date, d.text, m.type, m.path, m.size FROM deleted d LEFT JOIN media m ON d.uid = m.uid AND d.mid = m.mid WHERE d.text LIKE ? ORDER BY d.date DESC LIMIT " + limit, new String[]{like});
                 }
                 while (c.moveToNext()) {
                     Hit h = new Hit();
@@ -510,6 +677,9 @@ public class EdgeStore {
                     h.mid = c.getInt(1);
                     h.date = c.getInt(2);
                     h.text = c.isNull(3) ? null : c.getString(3);
+                    h.mediaType = c.isNull(4) ? 0 : c.getInt(4);
+                    h.mediaPath = c.isNull(5) ? null : c.getString(5);
+                    h.mediaSize = c.isNull(6) ? 0 : c.getLong(6);
                     out.add(h);
                 }
                 c.close();

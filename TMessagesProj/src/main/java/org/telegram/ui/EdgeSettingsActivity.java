@@ -125,6 +125,9 @@ public class EdgeSettingsActivity extends UniversalFragment {
     private static final int ID_NO_SAVE_BASE = 900;
     private static final int ID_STORAGE_TEXT = 85;
     private static final int ID_STORAGE_EDITS = 86;
+    private static final int ID_STORAGE_PHOTO = 91;
+    private static final int ID_STORAGE_VIDEO = 92;
+    private static final int ID_STORAGE_FILES = 93;
     private static final int ID_RETENTION_FOREVER = 87;
     private static final int ID_RETENTION_30 = 88;
     private static final int ID_RETENTION_90 = 89;
@@ -743,10 +746,11 @@ public class EdgeSettingsActivity extends UniversalFragment {
         final org.telegram.messenger.EdgeStore store = org.telegram.messenger.EdgeStore.getInstance(currentAccount);
         final long deletedBytes = store.deletedBytes();
         final long editsBytes = store.editsBytes();
-        final long total = deletedBytes + editsBytes;
+        final long[] media = store.mediaBytes();
+        final long total = deletedBytes + editsBytes + media[0] + media[1] + media[2];
 
         final org.telegram.ui.Components.EdgeStorageChart chart = new org.telegram.ui.Components.EdgeStorageChart(getContext());
-        chart.setData(deletedBytes, editsBytes);
+        chart.setData(deletedBytes, editsBytes, media[0], media[1], media[2]);
         items.add(UItem.asCustom(chart, 232));
         items.add(UItem.asShadow(total > 0
                 ? t("Space taken by the saved deleted messages and the edit history on this phone.",
@@ -756,6 +760,15 @@ public class EdgeSettingsActivity extends UniversalFragment {
         items.add(UItem.asHeader(t("What takes space", "Что занимает место")));
         items.add(UItem.asButton(ID_STORAGE_TEXT, t("Deleted messages", "Удалённые сообщения"), shareOf(deletedBytes, total)));
         items.add(UItem.asButton(ID_STORAGE_EDITS, t("Edit history", "История правок"), shareOf(editsBytes, total)));
+        if (media[0] > 0) {
+            items.add(UItem.asButton(ID_STORAGE_PHOTO, t("Photos", "Фото"), shareOf(media[0], total)));
+        }
+        if (media[1] > 0) {
+            items.add(UItem.asButton(ID_STORAGE_VIDEO, t("Videos", "Видео"), shareOf(media[1], total)));
+        }
+        if (media[2] > 0) {
+            items.add(UItem.asButton(ID_STORAGE_FILES, t("Files", "Файлы"), shareOf(media[2], total)));
+        }
         items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader(t("Maximum size", "Максимальный размер")));
