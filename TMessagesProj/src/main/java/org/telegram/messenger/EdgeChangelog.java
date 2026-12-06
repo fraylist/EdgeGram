@@ -22,6 +22,21 @@ public class EdgeChangelog {
     }
 
     public static final Entry[] ENTRIES = new Entry[]{
+            new Entry(73259, "13.2.2 r25",
+                    new String[]{
+                            "Private notes on the profile: your own tags and text, only you can see them",
+                            "Bold, italic, underline and strike through buttons inside the note",
+                            "Storage screen: what the deleted messages take, a size limit and auto cleanup",
+                            "Media of deleted messages is kept: thumbnails in All deleted, photos in the HTML diary",
+                            "The storage slider no longer moves when you scroll the list"
+                    },
+                    new String[]{
+                            "Заметки о людях в профиле: свои теги и текст, видно только тебе",
+                            "Кнопки жирного, курсива, подчёркивания и зачёркивания прямо в заметке",
+                            "Экран «Хранилище»: сколько занимают удалёнки, лимит размера и автоочистка",
+                            "Медиа удалённых сообщений сохраняется: превью в «Все удалёнки», фото в HTML-дневнике",
+                            "Ползунок в хранилище больше не срабатывает при прокрутке списка"
+                    }),
             new Entry(73249, "13.2.2 r24",
                     new String[]{
                             "All deleted: one screen with everything kept, search and filters",
