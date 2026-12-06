@@ -37,6 +37,7 @@ public class EdgeSettingsActivity extends UniversalFragment {
     public static final int PAGE_HIDDEN = 10;
     public static final int PAGE_LOCKED_CHATS = 11;
     public static final int PAGE_NO_SAVE = 12;
+    public static final int PAGE_STORAGE = 13;
 
     private static final int ID_OPEN_BASE = 100;
 
@@ -122,6 +123,12 @@ public class EdgeSettingsActivity extends UniversalFragment {
     private static final int ID_GROUP_BASE = 3000;
     private static final int ID_NO_SAVE_SEARCH = 81;
     private static final int ID_NO_SAVE_BASE = 900;
+    private static final int ID_STORAGE_TEXT = 85;
+    private static final int ID_STORAGE_EDITS = 86;
+    private static final int ID_RETENTION_FOREVER = 87;
+    private static final int ID_RETENTION_30 = 88;
+    private static final int ID_RETENTION_90 = 89;
+    private static final int ID_RETENTION_365 = 90;
     private PaletteView palette;
     private EdgePreviewView chatPreview;
     private EdgePreviewView listPreview;
@@ -192,6 +199,8 @@ public class EdgeSettingsActivity extends UniversalFragment {
                 return t("Chats with fingerprint", "Чаты с отпечатком");
             case PAGE_NO_SAVE:
                 return t("Excluded chats", "Исключения чатов");
+            case PAGE_STORAGE:
+                return t("Storage", "Хранилище");
             default:
                 return null;
         }
@@ -420,6 +429,9 @@ public class EdgeSettingsActivity extends UniversalFragment {
                 break;
             case PAGE_NO_SAVE:
                 fillNoSave(items);
+                break;
+            case PAGE_STORAGE:
+                fillStorage(items);
                 break;
             default:
                 fillMain(items);
@@ -714,7 +726,6 @@ public class EdgeSettingsActivity extends UniversalFragment {
         items.add(UItem.asButton(ID_DIARY, t("Diary in HTML", "Дневник в HTML"),
                 t("All deleted messages and edits in one file", "Все удалёнки и правки одним файлом")));
         items.add(UItem.asButton(ID_STATS, t("Storage", "Хранилище"), statsText()));
-        items.add(UItem.asButton(ID_RETENTION, t("Keep for", "Хранить"), retentionLabel()));
         items.add(UItem.asButton(ID_CLEAR, t("Clear saved history", "Очистить сохранённую историю")));
         items.add(UItem.asShadow(t("Only messages already loaded on this device can be kept. Clearing removes the \"deleted\" marks and edit history.",
                 "Сохраняются только сообщения, уже загруженные на это устройство. Очистка убирает метки «удалено» и историю правок.")));
@@ -725,6 +736,107 @@ public class EdgeSettingsActivity extends UniversalFragment {
                         "Запоминает последнее точное время, когда вы видели человека в сети, и показывает \u00ABпримерно в 21:14\u00BB, если статус скрыт"),
                 EdgeConfig.get(EdgeConfig.SAVE_LAST_SEEN, true)));
         items.add(UItem.asShadow(null));
+    }
+
+    /** Screen with the donut chart, the size limit and the list of chats by size. */
+    private void fillStorage(ArrayList<UItem> items) {
+        final org.telegram.messenger.EdgeStore store = org.telegram.messenger.EdgeStore.getInstance(currentAccount);
+        final long deletedBytes = store.deletedBytes();
+        final long editsBytes = store.editsBytes();
+        final long total = deletedBytes + editsBytes;
+
+        final org.telegram.ui.Components.EdgeStorageChart chart = new org.telegram.ui.Components.EdgeStorageChart(getContext());
+        chart.setData(deletedBytes, editsBytes);
+        items.add(UItem.asCustom(chart, 232));
+        items.add(UItem.asShadow(total > 0
+                ? t("Space taken by the saved deleted messages and the edit history on this phone.",
+                    "Столько занимают сохранённые удалёнки и история правок на этом телефоне.")
+                : t("Nothing saved yet.", "Пока ничего не сохранено.")));
+
+        items.add(UItem.asHeader(t("What takes space", "Что занимает место")));
+        items.add(UItem.asButton(ID_STORAGE_TEXT, t("Deleted messages", "Удалённые сообщения"), shareOf(deletedBytes, total)));
+        items.add(UItem.asButton(ID_STORAGE_EDITS, t("Edit history", "История правок"), shareOf(editsBytes, total)));
+        items.add(UItem.asShadow(null));
+
+        items.add(UItem.asHeader(t("Maximum size", "Максимальный размер")));
+        final org.telegram.ui.Components.EdgeStorageSlider slider = new org.telegram.ui.Components.EdgeStorageSlider(getContext());
+        slider.setSelected(org.telegram.messenger.EdgeConfig.storageLimitMb());
+        slider.setOnChange(mb -> {
+            org.telegram.messenger.EdgeConfig.setStorageLimitMb(mb);
+            if (mb > 0) {
+                org.telegram.messenger.Utilities.globalQueue.postRunnable(() ->
+                        org.telegram.messenger.EdgeStore.getInstance(currentAccount).pruneToBytes(mb * 1024L * 1024L));
+            }
+            rebuildList();
+        });
+        items.add(UItem.asCustom(slider, 66));
+        items.add(UItem.asShadow(t("When the limit is reached the oldest records are dropped first.",
+                "Когда предел достигнут, первыми стираются самые старые записи.")));
+
+        items.add(UItem.asHeader(t("Keep for", "Хранить")));
+        final int days = org.telegram.messenger.EdgeConfig.retentionDays();
+        items.add(retentionRow(ID_RETENTION_FOREVER, 0, t("Forever", "Бессрочно"), days));
+        items.add(retentionRow(ID_RETENTION_30, 30, t("30 days", "30 дней"), days));
+        items.add(retentionRow(ID_RETENTION_90, 90, t("90 days", "90 дней"), days));
+        items.add(retentionRow(ID_RETENTION_365, 365, t("A year", "1 год"), days));
+        items.add(UItem.asShadow(null));
+
+        final ArrayList<long[]> sizes = store.dialogBytes(6);
+        if (!sizes.isEmpty()) {
+            items.add(UItem.asHeader(t("Chats", "Чаты")));
+            for (int i = 0; i < sizes.size(); i++) {
+                final long[] pair = sizes.get(i);
+                items.add(UItem.asButton(0, storageDialogName(pair[0]),
+                        org.telegram.ui.Components.EdgeStorageChart.formatSize(pair[1])));
+            }
+            items.add(UItem.asShadow(null));
+        }
+
+        items.add(UItem.asButton(ID_CLEAR, t("Clear all saved data", "Очистить всё сохранённое"),
+                org.telegram.ui.Components.EdgeStorageChart.formatSize(total)));
+        items.add(UItem.asShadow(t("Only the EdgeGram copy is removed. The messages themselves stay in Telegram as they were.",
+                "Удаляется только копия EdgeGram. Сами сообщения в Telegram остаются как были.")));
+    }
+
+    private void applyRetention(int days) {
+        org.telegram.messenger.EdgeConfig.setRetentionDays(days);
+        if (days > 0) {
+            org.telegram.messenger.Utilities.globalQueue.postRunnable(() ->
+                    org.telegram.messenger.EdgeStore.getInstance(currentAccount).pruneOlderThan(days));
+        }
+        rebuildList();
+    }
+
+    private UItem retentionRow(int id, int days, CharSequence label, int currentDays) {
+        return UItem.asButton(id, label, days == currentDays ? "\u2713" : "");
+    }
+
+    private String shareOf(long bytes, long total) {
+        final String size = org.telegram.ui.Components.EdgeStorageChart.formatSize(bytes);
+        if (total <= 0 || bytes <= 0) {
+            return size;
+        }
+        final int percent = (int) Math.round(bytes * 100.0 / total);
+        return size + " \u00B7 " + percent + "%";
+    }
+
+    private String storageDialogName(long did) {
+        try {
+            final org.telegram.messenger.MessagesController mc = org.telegram.messenger.MessagesController.getInstance(currentAccount);
+            if (did > 0) {
+                final org.telegram.tgnet.TLRPC.User user = mc.getUser(did);
+                if (user != null) {
+                    return org.telegram.messenger.ContactsController.formatName(user.first_name, user.last_name);
+                }
+            } else {
+                final org.telegram.tgnet.TLRPC.Chat chat = mc.getChat(-did);
+                if (chat != null) {
+                    return chat.title;
+                }
+            }
+        } catch (Throwable ignore) {
+        }
+        return t("chat", "чат") + " " + did;
     }
 
     private String retentionLabel() {
@@ -1583,6 +1695,26 @@ public class EdgeSettingsActivity extends UniversalFragment {
         }
         if (item.id >= ID_OPEN_BASE && item.id < ID_OPEN_BASE + 20) {
             openSection(item.id - ID_OPEN_BASE);
+            return;
+        }
+        if (item.id == ID_STATS) {
+            presentFragment(new EdgeSettingsActivity(PAGE_STORAGE));
+            return;
+        }
+        if (item.id == ID_RETENTION_FOREVER) {
+            applyRetention(0);
+            return;
+        }
+        if (item.id == ID_RETENTION_30) {
+            applyRetention(30);
+            return;
+        }
+        if (item.id == ID_RETENTION_90) {
+            applyRetention(90);
+            return;
+        }
+        if (item.id == ID_RETENTION_365) {
+            applyRetention(365);
             return;
         }
         switch (item.id) {

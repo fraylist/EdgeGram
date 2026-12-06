@@ -71,6 +71,16 @@ public class EdgeConfig {
     }
 
     /** How many days of saved deleted messages and edits to keep. 0 means keep forever. */
+    /** Maximum size of the kept deleted messages in megabytes, 0 means no limit. */
+    public static final String STORAGE_LIMIT_MB = "storageLimitMb";
+
+    public static int storageLimitMb() {
+        return getInt(STORAGE_LIMIT_MB, 0);
+    }
+
+    public static void setStorageLimitMb(int mb) {
+        putInt(STORAGE_LIMIT_MB, Math.max(0, mb));
+    }
     public static final String RETENTION_DAYS = "retentionDays";
     private static final String RETENTION_LAST_PRUNE = "retentionLastPrune";
 

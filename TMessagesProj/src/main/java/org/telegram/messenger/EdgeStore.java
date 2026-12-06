@@ -592,14 +592,107 @@ public class EdgeStore {
     /** Runs the age-based cleanup at most once a day, on the background queue. */
     public void pruneIfNeeded() {
         final int days = EdgeConfig.retentionDays();
-        if (days <= 0) {
+        final int limitMb = EdgeConfig.storageLimitMb();
+        if (days <= 0 && limitMb <= 0) {
             return;
         }
         Utilities.globalQueue.postRunnable(() -> {
-            if (EdgeConfig.shouldPruneToday()) {
+            if (days > 0 && EdgeConfig.shouldPruneToday()) {
                 pruneOlderThan(days);
             }
+            if (limitMb > 0) {
+                pruneToBytes(limitMb * 1024L * 1024L);
+            }
         });
+    }
+
+    /** Space taken by the kept deleted messages text. */
+    public synchronized long deletedBytes() {
+        try {
+            Cursor c = db().rawQuery("SELECT IFNULL(SUM(LENGTH(CAST(text AS BLOB))), 0) FROM deleted", null);
+            final long value = c.moveToFirst() ? c.getLong(0) : 0;
+            c.close();
+            return value;
+        } catch (Throwable e) {
+            FileLog.e(e);
+            return 0;
+        }
+    }
+
+    /** Space taken by the saved edit history. */
+    public synchronized long editsBytes() {
+        try {
+            Cursor c = db().rawQuery("SELECT IFNULL(SUM(LENGTH(CAST(old_text AS BLOB))) + SUM(LENGTH(CAST(new_text AS BLOB))), 0) FROM edits", null);
+            final long value = c.moveToFirst() ? c.getLong(0) : 0;
+            c.close();
+            return value;
+        } catch (Throwable e) {
+            FileLog.e(e);
+            return 0;
+        }
+    }
+
+    /** Space per chat: {dialogId, bytes}, biggest first. */
+    public synchronized ArrayList<long[]> dialogBytes(int limit) {
+        final ArrayList<long[]> result = new ArrayList<>();
+        try {
+            Cursor c = db().rawQuery("SELECT uid, IFNULL(SUM(LENGTH(CAST(text AS BLOB))), 0) AS b FROM deleted GROUP BY uid ORDER BY b DESC LIMIT " + Math.max(1, limit), null);
+            while (c.moveToNext()) {
+                result.add(new long[]{c.getLong(0), c.getLong(1)});
+            }
+            c.close();
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+        return result;
+    }
+
+    /** Drops the oldest records until the kept data fits into the given number of bytes. */
+    public synchronized int pruneToBytes(long maxBytes) {
+        if (maxBytes <= 0) {
+            return 0;
+        }
+        long total = deletedBytes() + editsBytes();
+        if (total <= maxBytes) {
+            return 0;
+        }
+        int removed = 0;
+        try {
+            ensureLoaded();
+            Cursor c = db().rawQuery("SELECT uid, mid, date, IFNULL(LENGTH(CAST(text AS BLOB)), 0) AS b FROM deleted ORDER BY date ASC", null);
+            while (c.moveToNext() && total > maxBytes) {
+                final long uid = c.getLong(0);
+                final long mid = c.getLong(1);
+                final long bytes = c.getLong(3);
+                db().delete("deleted", "uid = ? AND mid = ?", new String[]{String.valueOf(uid), String.valueOf(mid)});
+                total -= bytes;
+                removed++;
+            }
+            c.close();
+            if (total > maxBytes) {
+                c = db().rawQuery("SELECT rowid, date, IFNULL(LENGTH(CAST(old_text AS BLOB)) + LENGTH(CAST(new_text AS BLOB)), 0) AS b FROM edits ORDER BY date ASC", null);
+                while (c.moveToNext() && total > maxBytes) {
+                    final long rowid = c.getLong(0);
+                    final long bytes = c.getLong(2);
+                    db().delete("edits", "rowid = ?", new String[]{String.valueOf(rowid)});
+                    total -= bytes;
+                    removed++;
+                }
+                c.close();
+            }
+            if (removed > 0) {
+                deleted.clear();
+                deletedUnread.clear();
+                edited.clear();
+                loaded = false;
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+        if (removed > 0) {
+            invalidateDeletedCounts(account);
+        }
+        return removed;
     }
 
     /** Removes saved deleted messages and edits older than the given number of days. Runs off the UI thread. */
