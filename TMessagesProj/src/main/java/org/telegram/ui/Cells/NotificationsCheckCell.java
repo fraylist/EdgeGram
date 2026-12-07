@@ -113,7 +113,7 @@ public class NotificationsCheckCell extends FrameLayout {
             }
         };
         checkBox.setColors(Theme.key_switchTrack, Theme.key_switchTrackChecked, Theme.key_windowBackgroundWhite, Theme.key_windowBackgroundWhite);
-        addView(checkBox, LayoutHelper.createFrame(37, 40, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL, 21, 0, 21, 0));
+        addView(checkBox, LayoutHelper.createFrame(50, 32, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL, 21, 0, 21, 0));
         checkBox.setFocusable(false);
     }
 
@@ -216,11 +216,9 @@ public class NotificationsCheckCell extends FrameLayout {
                 Theme.dividerPaint
             );
         }
-        if (drawLine) {
-            int x = LocaleController.isRTL ? dp(76) : getMeasuredWidth() - dp(76) - 1;
-            int y = (getMeasuredHeight() - dp(22)) / 2;
-            canvas.drawRect(x, y, x + 2, y + dp(22), Theme.dividerPaint);
-        }
+        // the vertical separator that used to be drawn here (dp(76) from the right, dp(22) tall,
+        // Theme.dividerPaint) sat right next to the switch and read as a stray line, so it is gone;
+        // setDrawLine() is kept for callers that still toggle it
     }
 
     public void setAnimationsEnabled(boolean animationsEnabled) {

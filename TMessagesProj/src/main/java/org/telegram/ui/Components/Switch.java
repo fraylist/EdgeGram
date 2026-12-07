@@ -17,12 +17,16 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.PorterDuffXfermode;
+import android.graphics.RadialGradient;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
@@ -56,6 +60,14 @@ public class Switch extends View implements Theme.Colorable {
     private boolean isChecked;
     private Paint paint;
     private Paint paint2;
+
+    private Paint thumbShadowPaint;
+    private final Path trackPath = new Path();
+    private LinearGradient trackShadeGradient;
+    private int trackShadeLeft;
+    private int trackShadeTop;
+    private int trackShadeWidth;
+    private int trackShadeHeight;
 
     private int drawIconType;
     private float iconProgress = 1.0f;
@@ -109,6 +121,16 @@ public class Switch extends View implements Theme.Colorable {
         paint2.setStyle(Paint.Style.STROKE);
         paint2.setStrokeCap(Paint.Cap.ROUND);
         paint2.setStrokeWidth(AndroidUtilities.dp(2));
+
+        // barely visible drop shadow under the thumb: the circle is smaller than the thumb and sits a bit
+        // lower, so only a thin soft crescent peeks out at the bottom instead of a ring around the thumb
+        thumbShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        thumbShadowPaint.setStyle(Paint.Style.FILL);
+        final float shadowRadius = AndroidUtilities.dpf2(10.5f);
+        thumbShadowPaint.setShader(new RadialGradient(0, 0, shadowRadius,
+                new int[]{0x1E000000, 0x1E000000, 0x00000000},
+                new float[]{0f, 0.8f, 1f},
+                Shader.TileMode.CLAMP));
 
         setHapticFeedbackEnabled(true);
     }
@@ -176,7 +198,7 @@ public class Switch extends View implements Theme.Colorable {
                     @Override
                     public void draw(Canvas canvas) {
                         android.graphics.Rect bounds = getBounds();
-                        canvas.drawCircle(bounds.centerX(), bounds.centerY(), AndroidUtilities.dp(18), ripplePaint);
+                        canvas.drawCircle(bounds.centerX(), bounds.centerY(), AndroidUtilities.dp(24), ripplePaint);
                     }
 
                     @Override
@@ -201,7 +223,7 @@ public class Switch extends View implements Theme.Colorable {
             );
             rippleDrawable = new BaseCell.RippleDrawableSafe(colorStateList, null, maskDrawable);
             if (Build.VERSION.SDK_INT >= 23) {
-                rippleDrawable.setRadius(AndroidUtilities.dp(18));
+                rippleDrawable.setRadius(AndroidUtilities.dp(24));
             }
             rippleDrawable.setCallback(this);
         }
@@ -216,7 +238,7 @@ public class Switch extends View implements Theme.Colorable {
             colorSet = isChecked ? 2 : 1;
         }
         if (Build.VERSION.SDK_INT >= 28 && value) {
-            rippleDrawable.setHotspot(isChecked ? 0 : AndroidUtilities.dp(100), AndroidUtilities.dp(18));
+            rippleDrawable.setHotspot(isChecked ? 0 : AndroidUtilities.dp(100), AndroidUtilities.dp(24));
         }
         rippleDrawable.setState(value ? pressedState : StateSet.NOTHING);
         invalidate();
@@ -236,6 +258,21 @@ public class Switch extends View implements Theme.Colorable {
         trackCheckedColorKey = trackChecked;
         thumbColorKey = thumb;
         thumbCheckedColorKey = thumbChecked;
+    }
+
+    private boolean isDarkTheme() {
+        return resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
+    }
+
+    private int getThumbColor(int key) {
+        if (isDarkTheme() && (key == Theme.key_windowBackgroundWhite
+                || key == Theme.key_switchTrackBlueThumb
+                || key == Theme.key_switchTrackBlueThumbChecked)) {
+            // in dark themes windowBackgroundWhite is the page background itself, so a thumb taken from it
+            // would disappear into the background; the MagicOS thumb stays white on both themes
+            return 0xffffffff;
+        }
+        return Theme.getColor(key, resourcesProvider);
     }
 
     private void animateToCheckedState(boolean newCheckedState) {
@@ -376,17 +413,33 @@ public class Switch extends View implements Theme.Colorable {
         invalidate();
     }
 
+    private LinearGradient getTrackShade(int x, int y, int width, int height) {
+        if (trackShadeGradient == null || trackShadeLeft != x || trackShadeTop != y || trackShadeWidth != width || trackShadeHeight != height) {
+            trackShadeLeft = x;
+            trackShadeTop = y;
+            trackShadeWidth = width;
+            trackShadeHeight = height;
+            // light gloss: the track color mixed with ~18% white at the top edge, fading out downwards
+            trackShadeGradient = new LinearGradient(x, y, x, y + height,
+                    new int[]{0x2EFFFFFF, 0x0AFFFFFF, 0x00FFFFFF},
+                    new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP);
+        }
+        return trackShadeGradient;
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
         if (getVisibility() != VISIBLE) {
             return;
         }
 
-        int width = AndroidUtilities.dp(31);
-        int thumb = AndroidUtilities.dp(20);
+        final int width = AndroidUtilities.dp(44);
+        final int height = AndroidUtilities.dp(26);
+        final float radius = AndroidUtilities.dpf2(13);
+        final float thumbRadius = AndroidUtilities.dpf2(11);
         int x = (getMeasuredWidth() - width) / 2;
-        float y = (getMeasuredHeight() - AndroidUtilities.dpf2(14)) / 2;
-        int tx = x + AndroidUtilities.dp(7) + (int) (AndroidUtilities.dp(17) * progress);
+        int y = (getMeasuredHeight() - height) / 2;
+        int tx = x + AndroidUtilities.dp(13) + (int) (AndroidUtilities.dp(18) * progress);
         int ty = getMeasuredHeight() / 2;
 
 
@@ -449,13 +502,28 @@ public class Switch extends View implements Theme.Colorable {
             color = ((alpha & 0xff) << 24) | ((red & 0xff) << 16) | ((green & 0xff) << 8) | (blue & 0xff);
             paint.setColor(color);
             paint2.setColor(color);
+            paint.setShader(null);
 
-            rectF.set(x, y, x + width, y + AndroidUtilities.dpf2(14));
-            canvasToDraw.drawRoundRect(rectF, AndroidUtilities.dpf2(7), AndroidUtilities.dpf2(7), paint);
-            canvasToDraw.drawCircle(tx, ty, AndroidUtilities.dpf2(10), paint);
+            rectF.set(x, y, x + width, y + height);
+            canvasToDraw.drawRoundRect(rectF, radius, radius, paint);
+
+            // the gloss and the thumb shadow are clipped to the track: otherwise their antialiased edges
+            // paint a light fringe along the track outline and the shadow spills outside as a halo
+            trackPath.reset();
+            trackPath.addRoundRect(rectF, radius, radius, Path.Direction.CW);
+            canvasToDraw.save();
+            canvasToDraw.clipPath(trackPath);
+
+            paint.setShader(getTrackShade(x, y, width, height));
+            canvasToDraw.drawRoundRect(rectF, radius, radius, paint);
+            paint.setShader(null);
+
+            canvasToDraw.translate(tx, ty + AndroidUtilities.dpf2(2));
+            canvasToDraw.drawCircle(0, 0, AndroidUtilities.dpf2(10.5f), thumbShadowPaint);
+            canvasToDraw.restore();
 
             if (a == 0 && rippleDrawable != null) {
-                rippleDrawable.setBounds(tx - AndroidUtilities.dp(18), ty - AndroidUtilities.dp(18), tx + AndroidUtilities.dp(18), ty + AndroidUtilities.dp(18));
+                rippleDrawable.setBounds(tx - AndroidUtilities.dp(24), ty - AndroidUtilities.dp(24), tx + AndroidUtilities.dp(24), ty + AndroidUtilities.dp(24));
                 rippleDrawable.draw(canvasToDraw);
             } else if (a == 1) {
                 canvasToDraw.drawBitmap(overlayMaskBitmap, 0, 0, overlayMaskPaint);
@@ -482,8 +550,8 @@ public class Switch extends View implements Theme.Colorable {
                 colorProgress = progress;
             }
 
-            color1 = Theme.getColor(thumbColorKey, resourcesProvider);
-            color2 = processColor(Theme.getColor(thumbCheckedColorKey, resourcesProvider));
+            color1 = getThumbColor(thumbColorKey);
+            color2 = processColor(getThumbColor(thumbCheckedColorKey));
             r1 = Color.red(color1);
             r2 = Color.red(color2);
             g1 = Color.green(color1);
@@ -499,7 +567,7 @@ public class Switch extends View implements Theme.Colorable {
             alpha = (int) (a1 + (a2 - a1) * colorProgress);
             paint.setColor(((alpha & 0xff) << 24) | ((red & 0xff) << 16) | ((green & 0xff) << 8) | (blue & 0xff));
 
-            canvasToDraw.drawCircle(tx, ty, AndroidUtilities.dp(8), paint);
+            canvasToDraw.drawCircle(tx, ty, thumbRadius, paint);
 
             if (a == 0) {
                 if (iconDrawable != null) {
