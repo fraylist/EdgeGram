@@ -78,3 +78,18 @@
 4. Обновить `APP_VERSION_CODE` и `APP_VERSION_NAME` в `gradle.properties`.
 5. Собрать, исправить ошибки компиляции (обычно это переименованные методы в новых версиях).
 6. Поставить тег `v<версия>` — GitHub Actions соберёт APK и приложит к релизу.
+
+## Стиль тумблеров (MagicOS) — для будущих переносов на новую базу
+
+Что появилось:
+- новый файл `ui/Components/EdgeSwitch.java` — единственное место, где задан размер тумблера в ячейке (50 × 32 dp);
+- настройка `Вид и приватность → Стиль тумблеров` (MagicOS / как в Telegram), ключ `switchStyleMagic` в `EdgeConfig`;
+- `Switch.java` рисует два варианта: 44 × 26 с бегунком Ø 22 (наш) и 31 × 14 с бегунком Ø 20 (как в Telegram).
+
+Что правили в файлах апстрима (только чтобы влез новый размер):
+- `ui/Components/Switch.java` — геометрия, блик, тень, белый бегунок в тёмной теме;
+- `ui/Cells/TextCell.java` (2 места), `TextCheckCell.java` (2), `TextCheckCell2.java`, `NotificationsCheckCell.java`, `CheckBoxUserCell.java`, `PollCreateCheckCell.java`, `AvailableReactionCell.java`;
+- `ui/Components/MultilineTextCheckCell.java`, `PhonebookShareAlert.java`, `ui/SessionBottomSheet.java`, `ui/LiteModeSettingsActivity.java` — только замена чисел в `LayoutHelper.createFrame` на `EdgeSwitch.width()/height()`;
+- из `TextCheckCell2` и `NotificationsCheckCell` убран вертикальный разделитель рядом с тумблером.
+
+При обновлении Telegram: если апстрим меняет `Switch.java` — переносим наш участок `onDraw` (ветку `magic`) на новый код; если меняет ячейки — достаточно сохранить вызовы `EdgeSwitch.width()/height()`.

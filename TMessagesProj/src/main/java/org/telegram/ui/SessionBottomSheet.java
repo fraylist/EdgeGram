@@ -426,7 +426,7 @@ public class SessionBottomSheet extends BottomSheet {
             if (needSwitch) {
                 switchView = new Switch(context);
                 switchView.setDrawIconType(1);
-                addView(switchView, LayoutHelper.createFrame(50, 32, Gravity.RIGHT | Gravity.CENTER_VERTICAL, 21, 0, 21, 0));
+                addView(switchView, LayoutHelper.createFrame(org.telegram.ui.Components.EdgeSwitch.width(), org.telegram.ui.Components.EdgeSwitch.height(), Gravity.RIGHT | Gravity.CENTER_VERTICAL, 21, 0, 21, 0));
             }
         }
 

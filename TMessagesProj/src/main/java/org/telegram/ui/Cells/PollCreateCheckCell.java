@@ -76,7 +76,7 @@ public class PollCreateCheckCell extends FrameLayout {
 
         checkBox = new Switch(context, resourcesProvider);
         checkBox.setColors(Theme.key_switchTrack, Theme.key_switchTrackChecked, Theme.key_windowBackgroundWhite, Theme.key_windowBackgroundWhite);
-        addView(checkBox, LayoutHelper.createFrame(50, 32, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.TOP, 21, 10, 19, 0));
+        addView(checkBox, LayoutHelper.createFrame(org.telegram.ui.Components.EdgeSwitch.width(), org.telegram.ui.Components.EdgeSwitch.height(), (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.TOP, 21, 10, 19, 0));
         checkBox.setFocusable(false);
     }
 

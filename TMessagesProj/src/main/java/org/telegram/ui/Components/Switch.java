@@ -433,13 +433,14 @@ public class Switch extends View implements Theme.Colorable {
             return;
         }
 
-        final int width = AndroidUtilities.dp(44);
-        final int height = AndroidUtilities.dp(26);
-        final float radius = AndroidUtilities.dpf2(13);
-        final float thumbRadius = AndroidUtilities.dpf2(11);
+        final boolean magic = org.telegram.messenger.EdgeConfig.switchStyle();
+        final int width = AndroidUtilities.dp(magic ? 44 : 31);
+        final int height = AndroidUtilities.dp(magic ? 26 : 14);
+        final float radius = AndroidUtilities.dpf2(magic ? 13 : 7);
+        final float thumbRadius = AndroidUtilities.dpf2(magic ? 11 : 10);
         int x = (getMeasuredWidth() - width) / 2;
         int y = (getMeasuredHeight() - height) / 2;
-        int tx = x + AndroidUtilities.dp(13) + (int) (AndroidUtilities.dp(18) * progress);
+        int tx = x + AndroidUtilities.dp(magic ? 13 : 7) + (int) (AndroidUtilities.dp(magic ? 18 : 17) * progress);
         int ty = getMeasuredHeight() / 2;
 
 
@@ -509,18 +510,20 @@ public class Switch extends View implements Theme.Colorable {
 
             // the gloss and the thumb shadow are clipped to the track: otherwise their antialiased edges
             // paint a light fringe along the track outline and the shadow spills outside as a halo
-            trackPath.reset();
-            trackPath.addRoundRect(rectF, radius, radius, Path.Direction.CW);
-            canvasToDraw.save();
-            canvasToDraw.clipPath(trackPath);
+            if (magic) {
+                trackPath.reset();
+                trackPath.addRoundRect(rectF, radius, radius, Path.Direction.CW);
+                canvasToDraw.save();
+                canvasToDraw.clipPath(trackPath);
 
-            paint.setShader(getTrackShade(x, y, width, height));
-            canvasToDraw.drawRoundRect(rectF, radius, radius, paint);
-            paint.setShader(null);
+                paint.setShader(getTrackShade(x, y, width, height));
+                canvasToDraw.drawRoundRect(rectF, radius, radius, paint);
+                paint.setShader(null);
 
-            canvasToDraw.translate(tx, ty + AndroidUtilities.dpf2(2));
-            canvasToDraw.drawCircle(0, 0, AndroidUtilities.dpf2(10.5f), thumbShadowPaint);
-            canvasToDraw.restore();
+                canvasToDraw.translate(tx, ty + AndroidUtilities.dpf2(2));
+                canvasToDraw.drawCircle(0, 0, AndroidUtilities.dpf2(10.5f), thumbShadowPaint);
+                canvasToDraw.restore();
+            }
 
             if (a == 0 && rippleDrawable != null) {
                 rippleDrawable.setBounds(tx - AndroidUtilities.dp(24), ty - AndroidUtilities.dp(24), tx + AndroidUtilities.dp(24), ty + AndroidUtilities.dp(24));

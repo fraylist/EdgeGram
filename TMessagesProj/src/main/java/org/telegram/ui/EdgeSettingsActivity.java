@@ -128,6 +128,7 @@ public class EdgeSettingsActivity extends UniversalFragment {
     private static final int ID_STORAGE_PHOTO = 91;
     private static final int ID_STORAGE_VIDEO = 92;
     private static final int ID_STORAGE_FILES = 93;
+    private static final int ID_SWITCH_STYLE = 94;
     private static final int ID_RETENTION_FOREVER = 87;
     private static final int ID_RETENTION_30 = 88;
     private static final int ID_RETENTION_90 = 89;
@@ -213,6 +214,19 @@ public class EdgeSettingsActivity extends UniversalFragment {
         return EdgeConfig.tr(en, ru);
     }
 
+    /** Repaints every visible cell, so the switches redraw with the new style right away. */
+    private static void invalidateTree(View view) {
+        if (view == null) {
+            return;
+        }
+        view.invalidate();
+        if (view instanceof android.view.ViewGroup) {
+            final android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0, n = group.getChildCount(); i < n; i++) {
+                invalidateTree(group.getChildAt(i));
+            }
+        }
+    }
     private void rebuildList() {
         if (listView != null && listView.adapter != null) {
             listView.adapter.update(true);
@@ -1175,6 +1189,8 @@ public class EdgeSettingsActivity extends UniversalFragment {
                 t("Grey number next to the time: deleted messages in this chat that you have not read yet. Disappears once you open the chat", "Серая цифра рядом со временем: удалёнки в этом чате, которые вы ещё не читали. Пропадает, когда откроете чат"), EdgeConfig.deletedCounter()));
         addGroup(items, 3, "look_ui", t("Chat list and input", "Список чатов и ввод"), look);
 
+        items.add(UItem.asButton(ID_SWITCH_STYLE, t("Switch style", "Стиль тумблеров"),
+                EdgeConfig.switchStyle() ? t("MagicOS", "MagicOS") : t("Telegram", "как в Telegram")));
         items.add(UItem.asButton(ID_APPEARANCE, t("Telegram themes and corners", "Темы и скругления Telegram")));
         items.add(UItem.asShadow(null));
         items.add(UItem.asHeader(t("Media", "Медиа")));
@@ -1770,6 +1786,20 @@ public class EdgeSettingsActivity extends UniversalFragment {
             case ID_LOCAL_PREMIUM:
                 EdgeConfig.toggle(EdgeConfig.LOCAL_PREMIUM, false);
                 break;
+            case ID_SWITCH_STYLE: {
+                final org.telegram.ui.ActionBar.AlertDialog.Builder styleBuilder =
+                        new org.telegram.ui.ActionBar.AlertDialog.Builder(getParentActivity());
+                styleBuilder.setTitle(t("Switch style", "Стиль тумблеров"));
+                styleBuilder.setItems(new CharSequence[]{
+                        t("MagicOS (recommended)", "MagicOS (рекомендую)"),
+                        t("Like in Telegram", "Как в Telegram")}, (dialog, which) -> {
+                    EdgeConfig.set(EdgeConfig.SWITCH_STYLE, which == 0);
+                    presentFragment(new EdgeSettingsActivity(page), true, true);
+                });
+                styleBuilder.setNegativeButton(t("Cancel", "Отмена"), null);
+                styleBuilder.show();
+                return;
+            }
             case ID_RESTRICTED:
                 EdgeConfig.toggle(EdgeConfig.ALLOW_RESTRICTED, true);
                 break;

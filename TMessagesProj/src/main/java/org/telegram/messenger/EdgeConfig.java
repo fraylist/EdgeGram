@@ -71,6 +71,12 @@ public class EdgeConfig {
     }
 
     /** How many days of saved deleted messages and edits to keep. 0 means keep forever. */
+    /** MagicOS style switches; when off the client draws the stock Telegram ones. */
+    public static final String SWITCH_STYLE = "switchStyleMagic";
+
+    public static boolean switchStyle() {
+        return get(SWITCH_STYLE, true);
+    }
     /** Maximum size of the kept deleted messages in megabytes, 0 means no limit. */
     public static final String STORAGE_LIMIT_MB = "storageLimitMb";
 
