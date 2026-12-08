@@ -22,6 +22,21 @@ public class EdgeChangelog {
     }
 
     public static final Entry[] ENTRIES = new Entry[]{
+            new Entry(73269, "13.2.2 r26",
+                    new String[]{
+                            "MagicOS style switches: bigger, white thumb, soft shadow",
+                            "Switch style of your choice: MagicOS or the Telegram look, in Look and privacy",
+                            "New What's new screen with cards and hand drawn previews instead of a bare list",
+                            "Coloured note tags: debt, work, family, no reply",
+                            "The grey separator line next to the switches is gone"
+                    },
+                    new String[]{
+                            "Тумблеры в стиле MagicOS: крупные, с белым бегунком и мягкой тенью",
+                            "Стиль тумблеров на выбор: MagicOS или как в Telegram — в «Виде и приватности»",
+                            "Новый экран «Что нового» с карточками и рисованными превью вместо списка",
+                            "Цветные теги в заметках: должник, работа, семья, «не отвечать»",
+                            "Убрана серая полоска-разделитель рядом с тумблерами"
+                    }),
             new Entry(73259, "13.2.2 r25",
                     new String[]{
                             "Private notes on the profile: your own tags and text, only you can see them",
