@@ -44,6 +44,13 @@ public class EdgeWhatsNew {
         builder.setTitle(EdgeConfig.tr("What's new in ", "Что нового в ") + entry.version);
         builder.setMessage(text.toString().trim());
         builder.setPositiveButton(EdgeConfig.tr("Got it", "Понятно"), (d, w) -> d.dismiss());
+        builder.setNegativeButton(EdgeConfig.tr("Show me", "Показать"), (d, w) -> {
+            d.dismiss();
+            try {
+                fragment.presentFragment(new EdgeWhatsNewActivity());
+            } catch (Throwable ignore) {
+            }
+        });
         try {
             final AlertDialog dialog = builder.create();
             dialog.setOnDismissListener(d -> EdgeConfig.putInt(KEY_SEEN_VERSION, current));
