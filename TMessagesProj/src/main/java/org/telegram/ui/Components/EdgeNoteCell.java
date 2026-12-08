@@ -117,6 +117,24 @@ public class EdgeNoteCell extends View {
         setMeasuredDimension(width, height);
     }
 
+    /** Colour of a note tag: the built-in ones are semantic, custom tags use the theme accent. */
+    public static int tagColor(String tag) {
+        final String value = tag == null ? "" : tag.trim().toLowerCase();
+        if (value.equals("должник") || value.equals("debt") || value.equals("debtor")) {
+            return 0xffe0524d;
+        }
+        if (value.equals("работа") || value.equals("work")) {
+            return 0xff3d8bfd;
+        }
+        if (value.equals("семья") || value.equals("family")) {
+            return 0xff4cb05f;
+        }
+        if (value.equals("не отвечать") || value.equals("no reply") || value.equals("ignore")) {
+            return 0xff8a97a3;
+        }
+        return Theme.getColor(Theme.key_featuredStickers_addButton);
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
         final int w = getWidth();
@@ -156,11 +174,12 @@ public class EdgeNoteCell extends View {
                 if (cx + chipWidth > right - AndroidUtilities.dp(14)) {
                     break;
                 }
-                chipPaint.setColor(accent);
+                final int tagColor = tagColor(tag);
+                chipPaint.setColor(tagColor);
                 chipPaint.setAlpha(40);
                 rect.set(cx, chipTop, cx + chipWidth, chipTop + chipHeight);
                 canvas.drawRoundRect(rect, AndroidUtilities.dp(9), AndroidUtilities.dp(9), chipPaint);
-                chipTextPaint.setColor(accent);
+                chipTextPaint.setColor(tagColor);
                 canvas.drawText(tag, cx + AndroidUtilities.dp(9), chipTop + chipHeight / 2f + AndroidUtilities.dp(4), chipTextPaint);
                 cx += chipWidth + AndroidUtilities.dp(6);
             }

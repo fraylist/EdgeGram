@@ -16450,11 +16450,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             for (int i = 0; i < chipViews.size(); i++) {
                 final boolean on = selectedTags.contains(chipTags.get(i));
                 final TextView tv = chipViews.get(i);
+                final int tagColor = org.telegram.ui.Components.EdgeNoteCell.tagColor(chipTags.get(i));
                 final GradientDrawable bg = new GradientDrawable();
                 bg.setCornerRadius(AndroidUtilities.dp(9));
-                bg.setColor(on ? (accent & 0x00ffffff) | 0x33000000 : Theme.getColor(Theme.key_windowBackgroundGray));
+                bg.setColor(on ? (tagColor & 0x00ffffff) | 0x33000000 : Theme.getColor(Theme.key_windowBackgroundGray));
                 tv.setBackground(bg);
-                tv.setTextColor(on ? accent : gray);
+                tv.setTextColor(on ? tagColor : gray);
             }
         };
 
