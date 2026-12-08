@@ -1,15 +1,15 @@
 {
-  "versionCode": 73259,
-  "versionName": "13.2.2 r25",
-  "changelog": "• Заметки о людях в профиле: свои теги и текст, видно только тебе\n• Форматирование заметок кнопками: жирный, курсив, подчёркнутый, зачёркнутый\n• Экран «Хранилище»: сколько занимают удалёнки, лимит размера и стирание старого\n• Медиа из удалённых сообщений теперь сохраняется: превью в «Все удалёнки» и фото в HTML-дневнике\n• Числа-проценты в хранилище и ползунок больше не срабатывают от прокрутки",
+  "versionCode": 73269,
+  "versionName": "13.2.2 r26",
+  "changelog": "• Тумблеры в стиле MagicOS: крупные, с белым бегунком и мягкой тенью\n• Выбор стиля тумблеров: MagicOS или как в Telegram — в «Виде и приватности»\n• Новый экран «Что нового» с карточками и рисованными превью вместо списка\n• Заметки о людях: цветные теги — должник, работа, семья, «не отвечать»\n• Убрана серая полоска-разделитель, которая торчала рядом с тумблерами",
   "force": false,
   "minVersion": 73120,
   "arm64": {
-    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r25/EdgeGram-13.2.2-r25-arm64.apk",
-    "sha256": "51ea928d065faeee8f6ba1bc6c026896be099ef2cc5e138902c53de6b52eec2d"
+    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r26/EdgeGram-13.2.2-r26-arm64.apk",
+    "sha256": "fdf7f1090893e6aa4c968098afc4d0bf1091a2d47c75bb4426ad4d8391f6e0b4"
   },
   "universal": {
-    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r25/EdgeGram-13.2.2-r25-universal.apk",
-    "sha256": "f9d61f66c45ea2271f0c728d729bf9beccd263c53ced26ec59c1806ceec45baa"
+    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r26/EdgeGram-13.2.2-r26-universal.apk",
+    "sha256": "e338aa5edadd2d03d1b3d650afa64e21b359c220ef45c5b2539f2416d716a8ba"
   }
 }
