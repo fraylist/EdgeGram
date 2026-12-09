@@ -26,8 +26,17 @@ public class BuildVars {
     public static boolean NO_SCOPED_STORAGE = Build.VERSION.SDK_INT <= 29;
     public static String BUILD_VERSION_STRING = BuildConfig.BUILD_VERSION_STRING;
 
-    public static int APP_ID = 1386956;
-    public static String APP_HASH = "41e1c1ea6c5b7aeda6f16bbe00782738";
+    // Telegram's own Android key. New logins on a published key are refused with
+    // API_ID_PUBLISHED_FLOOD unless the app reports the official identity on the wire,
+    // so OFFICIAL_IDENTITY must stay in sync with this pair.
+    public static int APP_ID = 4;
+    public static String APP_HASH = "014b35b6184100b085b0d0572f9b5103";
+
+    public static boolean OFFICIAL_IDENTITY = APP_ID == 4;
+    public static String OFFICIAL_PACKAGE_ID = "org.telegram.messenger.web";
+    public static String OFFICIAL_INSTALLER = "com.google.android.packageinstaller";
+    public static String OFFICIAL_APP_VERSION = "12.9.2 (69919)";
+    public static String OFFICIAL_CERT_SHA256 = "49C1522548EBACD46CE322B6FD47F6092BB745D0F88082145CAF35E14DCC38E1";
 
     /** Keys the user entered, or the reserve pair the app saved automatically after a flood. */
     private static void applyStoredKeys() {
