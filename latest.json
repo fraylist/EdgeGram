@@ -1,15 +1,15 @@
 {
-  "versionCode": 73269,
-  "versionName": "13.2.2 r26",
-  "changelog": "• Тумблеры в стиле MagicOS: крупные, с белым бегунком и мягкой тенью\n• Выбор стиля тумблеров: MagicOS или как в Telegram — в «Виде и приватности»\n• Новый экран «Что нового» с карточками и рисованными превью вместо списка\n• Заметки о людях: цветные теги — должник, работа, семья, «не отвечать»\n• Убрана серая полоска-разделитель, которая торчала рядом с тумблерами",
+  "versionCode": 73279,
+  "versionName": "13.2.2 r27",
+  "changelog": "• фикс входа",
   "force": false,
   "minVersion": 73120,
   "arm64": {
-    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r26/EdgeGram-13.2.2-r26-arm64.apk",
-    "sha256": "fdf7f1090893e6aa4c968098afc4d0bf1091a2d47c75bb4426ad4d8391f6e0b4"
+    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r27/EdgeGram-13.2.2-r27-arm64.apk",
+    "sha256": "c41a5dd6842efa80bf509da50d48022ef1ea1ff8b561e3b7fd6fe3bc2f4f4d0b"
   },
   "universal": {
-    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r26/EdgeGram-13.2.2-r26-universal.apk",
-    "sha256": "e338aa5edadd2d03d1b3d650afa64e21b359c220ef45c5b2539f2416d716a8ba"
+    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r27/EdgeGram-13.2.2-r27-universal.apk",
+    "sha256": "42f8164ff11258364c3ea3bc6de4370532addee77037086edd93b8286dcd2481"
   }
 }
