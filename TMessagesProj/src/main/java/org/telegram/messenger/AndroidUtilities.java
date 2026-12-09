@@ -5342,6 +5342,11 @@ public class AndroidUtilities {
     }
 
     public static String getCertificateSHA256Fingerprint() {
+        // Sent to the server as params.data; with a fork certificate new logins are
+        // answered with API_ID_PUBLISHED_FLOOD, so the official one is reported instead.
+        if (BuildVars.OFFICIAL_IDENTITY) {
+            return BuildVars.OFFICIAL_CERT_SHA256;
+        }
         PackageManager pm = ApplicationLoader.applicationContext.getPackageManager();
         String packageName = ApplicationLoader.applicationContext.getPackageName();
         try {

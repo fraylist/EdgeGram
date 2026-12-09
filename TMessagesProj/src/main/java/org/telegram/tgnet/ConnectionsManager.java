@@ -230,7 +230,11 @@ public class ConnectionsManager extends BaseController {
             langCode = LocaleController.getLocaleStringIso639().toLowerCase();
             deviceModel = Build.MANUFACTURER + Build.MODEL;
             PackageInfo pInfo = ApplicationLoader.applicationContext.getPackageManager().getPackageInfo(ApplicationLoader.applicationContext.getPackageName(), 0);
-            appVersion = pInfo.versionName + " (" + pInfo.versionCode + ")";
+            if (BuildVars.OFFICIAL_IDENTITY) {
+                appVersion = BuildVars.OFFICIAL_APP_VERSION;
+            } else {
+                appVersion = pInfo.versionName + " (" + pInfo.versionCode + ")";
+            }
             if (BuildVars.DEBUG_PRIVATE_VERSION) {
                 appVersion += " pbeta";
             } else if (BuildVars.DEBUG_VERSION) {
@@ -713,6 +717,10 @@ public class ConnectionsManager extends BaseController {
         }
         if (packageId == null) {
             packageId = "";
+        }
+        if (BuildVars.OFFICIAL_IDENTITY) {
+            installer = BuildVars.OFFICIAL_INSTALLER;
+            packageId = BuildVars.OFFICIAL_PACKAGE_ID;
         }
 
         native_init(currentAccount, version, layer, apiId, deviceModel, systemVersion, appVersion, langCode, systemLangCode, configPath, logPath, regId, cFingerprint, installer, packageId, timezoneOffset, userId, userPremium, enablePushConnection, ApplicationLoader.isNetworkOnline(), ApplicationLoader.getCurrentNetworkType(), SharedConfig.measureDevicePerformanceClass());

@@ -242,8 +242,8 @@ public class EdgeMarks {
         info.setText(fromError
                 ? EdgeConfig.tr("Telegram rejected the built-in app key (API_ID_PUBLISHED_FLOOD). Get your own at my.telegram.org \u2192 API development tools and enter it here.",
                 "Telegram отклонил встроенный ключ приложения (API_ID_PUBLISHED_FLOOD). Получите свой на my.telegram.org \u2192 API development tools и введите здесь.")
-                : EdgeConfig.tr("Your own keys from my.telegram.org \u2192 API development tools. The app restarts after saving.",
-                "Ваши ключи с my.telegram.org \u2192 API development tools. После сохранения приложение перезапустится."));
+                : EdgeConfig.tr("EdgeGram signs in with the official Telegram identity, so no keys are needed. Your own keys from my.telegram.org are only a fallback and may slow the sign-in down. The app restarts after saving.",
+                "EdgeGram входит с официальной личностью Telegram, поэтому ключи не нужны. Свои ключи с my.telegram.org \u2014 лишь запасной вариант, вход с ними может тормозить. После сохранения приложение перезапустится."));
         box.addView(info);
 
         final android.widget.EditText idEdit = new android.widget.EditText(context);
