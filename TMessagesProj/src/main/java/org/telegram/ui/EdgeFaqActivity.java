@@ -288,8 +288,8 @@ public class EdgeFaqActivity extends UniversalFragment {
             {TYPE_Q,
                     "I get API_ID_PUBLISHED_FLOOD on login. What is that?",
                     "При входе ошибка API_ID_PUBLISHED_FLOOD. Что это?",
-                    "Telegram rejected the application key because it is used by too many builds at once. The fix is exactly the previous answer: get your own api_id and api_hash and enter them, or tell me and I will build a version with your keys inside. The same window opens automatically when this error comes back during login.",
-                    "Telegram отклонил ключ приложения, потому что им пользуется слишком много сборок сразу. Решение \u2014 ровно как в прошлом ответе: получить свои api_id и api_hash и ввести их, либо сказать мне, и я соберу версию с вашими ключами внутри. Это же окно открывается само, если ошибка приходит при входе."},
+                    "Telegram rejected the application key because it is used by too many builds at once. The fix is exactly the previous answer: get your own api_id and api_hash and enter them, or tell me and I will build a version with your keys inside. If it happens again, open EdgeGram settings, then Tools, then API keys.",
+                    "Telegram отклонил ключ приложения, потому что им пользуется слишком много сборок сразу. Решение \u2014 ровно как в прошлом ответе: получить свои api_id и api_hash и ввести их, либо сказать мне, и я соберу версию с вашими ключами внутри. Если это повторится, откройте настройки EdgeGram, затем «Инструменты», затем «API-ключи»."},
 
             {TYPE_SECTION, "Accounts and installation", "Аккаунты и установка"},
             {TYPE_Q,

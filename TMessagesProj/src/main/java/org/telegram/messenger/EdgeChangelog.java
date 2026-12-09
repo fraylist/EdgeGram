@@ -22,6 +22,9 @@ public class EdgeChangelog {
     }
 
     public static final Entry[] ENTRIES = new Entry[]{
+            new Entry(73279, "13.2.2 r27",
+                    new String[]{"login fix"},
+                    new String[]{"фикс входа"}),
             new Entry(73269, "13.2.2 r26",
                     new String[]{
                             "MagicOS style switches: bigger, white thumb, soft shadow",
