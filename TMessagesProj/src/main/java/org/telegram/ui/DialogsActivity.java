@@ -6716,6 +6716,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
         }
 
+        if (EdgeConfig.hideAllFolder() && defaultFilterIndex(filters) >= 0 && index > 0) {
+            index--;
+        }
         FilterTabsView.Tab tab = filterTabsView.getTab(index);
         if (tab != null) {
             if (viewPages != null && viewPages.length > 0 && viewPages[0].selectedType == tab.id) {
@@ -6776,6 +6779,25 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
     }
 
+    private static int defaultFilterIndex(ArrayList<MessagesController.DialogFilter> filters) {
+        for (int a = 0, N = filters.size(); a < N; a++) {
+            if (filters.get(a).isDefault()) {
+                return a;
+            }
+        }
+        return -1;
+    }
+
+    private static int firstVisibleFilterIndex(ArrayList<MessagesController.DialogFilter> filters) {
+        final int def = defaultFilterIndex(filters);
+        for (int a = 0, N = filters.size(); a < N; a++) {
+            if (a != def) {
+                return a;
+            }
+        }
+        return Math.max(def, 0);
+    }
+
     private void updateFilterTabs(boolean force, boolean animated) {
         if (filterTabsView == null || inPreviewMode || searchIsShowed || (rightSlidingDialogContainer != null && rightSlidingDialogContainer.hasFragment())) {
             return;
@@ -6785,8 +6807,19 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             filterOptions = null;
         }
         final ArrayList<MessagesController.DialogFilter> filters = getMessagesController().getDialogFilters();
-        if (filters.size() > 1) {
+        final int defaultFilterIndex = defaultFilterIndex(filters);
+        final boolean hideAll = defaultFilterIndex >= 0 && EdgeConfig.hideAllFolder();
+        final int visibleTabsCount = hideAll ? filters.size() - 1 : filters.size();
+        if (visibleTabsCount > 1) {
             if (force || filterTabsView.getVisibility() != View.VISIBLE) {
+                if (hideAll) {
+                    final int firstVisible = firstVisibleFilterIndex(filters);
+                    for (int a = 0; a < viewPages.length; a++) {
+                        if (viewPages[a].selectedType == defaultFilterIndex) {
+                            viewPages[a].selectedType = firstVisible;
+                        }
+                    }
+                }
                 boolean animatedUpdateItems = animated;
                 if (filterTabsView.getVisibility() != View.VISIBLE) {
                     animatedUpdateItems = false;
@@ -6802,15 +6835,22 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     selectWithStableId = true;
                 }
                 filterTabsView.removeTabs();
+                if (hideAll && filterTabsView.getCurrentTabId() == defaultFilterIndex) {
+                    filterTabsView.resetTabId();
+                    updateCurrentTab = true;
+                }
                 for (int a = 0, N = filters.size(); a < N; a++) {
                     if (filters.get(a).isDefault()) {
+                        if (hideAll) {
+                            continue;
+                        }
                         filterTabsView.addTab(a, 0, LocaleController.getString(R.string.FilterAllChats), null, false, true, filters.get(a).locked);
                     } else {
                         final MessagesController.DialogFilter filter = filters.get(a);
                         filterTabsView.addTab(a, filter.localId, filter.name, filter.entities, filter.title_noanimate, false, filters.get(a).locked);
                     }
                 }
-                if (stableId >= 0) {
+                if (stableId >= 0 && !hideAll) {
                     if (selectWithStableId) {
                         if (!filterTabsView.selectTabWithStableId(stableId)) {
                             while (id >= 0 && !filterTabsView.selectTabWithStableId(filterTabsView.getStableId(id))) {
@@ -6834,6 +6874,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }
                 filterTabsView.finishAddingTabs(animatedUpdateItems);
                 if (updateCurrentTab) {
+                    switchToCurrentSelectedMode(false);
+                } else if (hideAll && viewPages[0].dialogsType != 7 && viewPages[0].dialogsType != 8) {
                     switchToCurrentSelectedMode(false);
                 }
                 if (filterTabsView.isLocked(filterTabsView.getCurrentTabId())) {
@@ -6877,6 +6919,15 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }
 
                 filterTabsView.resetTabId();
+                if (hideAll) {
+                    final int firstVisible = firstVisibleFilterIndex(filters);
+                    for (int a = 0; a < viewPages.length; a++) {
+                        if (viewPages[a].selectedType == defaultFilterIndex) {
+                            viewPages[a].selectedType = firstVisible;
+                        }
+                    }
+                    switchToCurrentSelectedMode(false);
+                }
             }
         }
         updateCounters(false);

@@ -129,6 +129,7 @@ public class EdgeSettingsActivity extends UniversalFragment {
     private static final int ID_STORAGE_VIDEO = 92;
     private static final int ID_STORAGE_FILES = 93;
     private static final int ID_SWITCH_STYLE = 94;
+    private static final int ID_HIDE_ALL_FOLDER = 95;
     private static final int ID_RETENTION_FOREVER = 87;
     private static final int ID_RETENTION_30 = 88;
     private static final int ID_RETENTION_90 = 89;
@@ -384,6 +385,9 @@ public class EdgeSettingsActivity extends UniversalFragment {
                 break;
             case ID_BOTTOM_TABS:
                 org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.HIDE_BOTTOM_TABS, v);
+                break;
+            case ID_HIDE_ALL_FOLDER:
+                org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.HIDE_ALL_FOLDER, v);
                 break;
             case ID_KEEP_DIALOGS:
                 org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.KEEP_DIALOGS, v);
@@ -1066,6 +1070,8 @@ public class EdgeSettingsActivity extends UniversalFragment {
         items.add(UItem.asHeader(t("Layout", "Раскладка")));
         items.add(check(ID_BOTTOM_TABS, t("Hide bottom tabs", "Скрыть нижние вкладки"),
                 t("The tab bar at the bottom of the chat list disappears", "Нижняя панель вкладок в списке чатов пропадает"), EdgeConfig.hideBottomTabs()));
+        items.add(check(ID_HIDE_ALL_FOLDER, t("Hide the \u00ABAll\u00BB tab", "Скрыть вкладку «Все»"),
+                t("The chat list opens on the first folder and \u00ABAll\u00BB is gone. Chats outside every folder would not be visible", "Список чатов открывается на первой папке, «Все» исчезает. Чаты вне всех папок станут не видны"), EdgeConfig.hideAllFolder()));
         items.add(check(ID_KB_SCROLL, t("Hide keyboard on scroll", "Скрывать клавиатуру при прокрутке"),
                 t("The keyboard closes when you scroll the chat", "Клавиатура закрывается при прокрутке чата"), EdgeConfig.hideKeyboardOnScroll()));
         items.add(check(ID_GOOEY, t("\"Sticky\" avatar animation", "«Липкая» анимация аватара"),
@@ -1862,6 +1868,10 @@ public class EdgeSettingsActivity extends UniversalFragment {
                 }
                 break;
             }
+            case ID_HIDE_ALL_FOLDER:
+                EdgeConfig.toggle(EdgeConfig.HIDE_ALL_FOLDER, false);
+                org.telegram.messenger.NotificationCenter.getInstance(getCurrentAccount()).postNotificationName(org.telegram.messenger.NotificationCenter.dialogFiltersUpdated);
+                break;
             case ID_MINI_AVATAR:
                 EdgeConfig.toggle(EdgeConfig.MINI_SENDER_AVATAR, false);
                 break;
