@@ -3272,7 +3272,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                         } else if (error.text.startsWith("FLOOD_WAIT")) {
                             needShowAlert(getString(R.string.RestorePasswordNoEmailTitle), getString("FloodWait", R.string.FloodWait));
                         } else if (error.text.contains("API_ID_PUBLISHED_FLOOD") || error.text.contains("API_ID_INVALID")) {
-                            EdgeMarks.showApiKeyDialog(LoginActivity.this, true);
+                            needShowAlert(getString(R.string.RestorePasswordNoEmailTitle),
+                                    org.telegram.messenger.EdgeConfig.tr("Telegram temporarily does not allow a new login. Try again a little later.",
+                                            "Telegram временно не пускает новый вход. Попробуйте ещё раз чуть позже."));
                         } else if (error.code != -1000) {
                             AlertsCreator.processError(currentAccount, error, LoginActivity.this, req, phoneInputData.phoneNumber);
                         }
