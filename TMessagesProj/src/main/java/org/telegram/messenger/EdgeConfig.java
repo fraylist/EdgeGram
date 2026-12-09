@@ -158,6 +158,7 @@ public class EdgeConfig {
     public static final String GLASS_STROKE = "glassStroke";
     public static final String GOOEY_AVATAR = "gooeyAvatar";
     public static final String HIDE_BOTTOM_TABS = "hideBottomTabs";
+    public static final String HIDE_ALL_FOLDER = "hideAllFolder";
     public static final String MINI_SENDER_AVATAR = "miniSenderAvatar";
     public static final String MEDIA_PREVIEW = "mediaPreview";
     public static final String STICKER_SIZE = "stickerSize";
@@ -169,6 +170,7 @@ public class EdgeConfig {
     public static boolean glassStroke() { return get(GLASS_STROKE, true); }
     public static boolean gooeyAvatar() { return get(GOOEY_AVATAR, true); }
     public static boolean hideBottomTabs() { return get(HIDE_BOTTOM_TABS, false); }
+    public static boolean hideAllFolder() { return get(HIDE_ALL_FOLDER, false); }
     public static boolean miniSenderAvatar() { return get(MINI_SENDER_AVATAR, false); }
     public static boolean mediaPreview() { return get(MEDIA_PREVIEW, true); }
 
