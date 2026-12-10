@@ -1,0 +1,249 @@
+package org.telegram.ui;
+
+import static org.telegram.messenger.AndroidUtilities.dp;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.text.TextUtils;
+import android.util.Base64;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
+
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.ContactsController;
+import org.telegram.messenger.EdgeConfig;
+import org.telegram.messenger.FileLog;
+import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.MessagesStorage;
+import org.telegram.messenger.R;
+import org.telegram.messenger.TelegramQRCodeWriter;
+import org.telegram.messenger.UserConfig;
+import org.telegram.tgnet.ConnectionsManager;
+import org.telegram.tgnet.TLRPC;
+import org.telegram.ui.ActionBar.ActionBar;
+import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.ActionBar.ThemeBind;
+import org.telegram.ui.Components.LayoutHelper;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+
+import com.google.zxing.EncodeHintType;
+
+/** Sign in by scanning a QR code with a phone that is already logged in: no SMS code needed. */
+public class EdgeQrLoginActivity extends BaseFragment {
+
+    private ImageView qrImage;
+    private TextView subtitleView;
+    private TextView timerView;
+    private LinearLayout card;
+
+    private int tokenRequestId = -1;
+    private long tokenExpiresAt;
+    private int tokenTtlSeconds = 30;
+
+    private final Runnable pollRunnable = this::requestToken;
+    private final Runnable tickRunnable = this::updateCountdown;
+    private final Runnable retryRunnable = this::requestToken;
+
+    @Override
+    public View createView(Context context) {
+        actionBar.setBackButtonImage(R.drawable.ic_ab_back);
+        actionBar.setAllowOverlayTitle(true);
+        actionBar.setTitle(EdgeConfig.tr("Log in by QR code", "Вход по QR-коду"));
+        actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
+            @Override
+            public void onItemClick(int id) {
+                if (id == -1) {
+                    finishFragment();
+                }
+            }
+        });
+
+        FrameLayout root = new FrameLayout(context);
+        root.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundGray));
+
+        card = new LinearLayout(context);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(Gravity.CENTER_HORIZONTAL);
+        GradientDrawable cardBg = new GradientDrawable();
+        cardBg.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
+        cardBg.setCornerRadius(dp(20));
+        card.setBackground(cardBg);
+        root.addView(card, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 18, 18, 18, 0));
+
+        FrameLayout qrHolder = new FrameLayout(context);
+        GradientDrawable qrBg = new GradientDrawable();
+        qrBg.setColor(0xffffffff);
+        qrBg.setCornerRadius(dp(16));
+        qrHolder.setBackground(qrBg);
+        card.addView(qrHolder, LayoutHelper.createLinear(272, 272, Gravity.CENTER_HORIZONTAL, 0, 22, 0, 0));
+
+        qrImage = new ImageView(context);
+        qrImage.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        qrHolder.addView(qrImage, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.CENTER, 12, 12, 12, 12));
+
+        subtitleView = new TextView(context);
+        subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        subtitleView.setGravity(Gravity.CENTER);
+        subtitleView.setLineSpacing(dp(2), 1.0f);
+        ThemeBind.textColor(subtitleView, Theme.key_windowBackgroundWhiteBlackText);
+        subtitleView.setText(EdgeConfig.tr("Scan this code with a phone where Telegram is already open",
+                "Отсканируйте код телефоном, где Telegram уже открыт"));
+        card.addView(subtitleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 20, 18, 20, 0));
+
+        timerView = new TextView(context);
+        timerView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        timerView.setGravity(Gravity.CENTER);
+        ThemeBind.textColor(timerView, Theme.key_windowBackgroundWhiteGrayText);
+        card.addView(timerView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 20, 8, 20, 22));
+
+        TextView steps = new TextView(context);
+        steps.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        steps.setLineSpacing(dp(4), 1.0f);
+        ThemeBind.textColor(steps, Theme.key_windowBackgroundWhiteGrayText);
+        steps.setText(EdgeConfig.tr(
+                "1. On the other phone: Settings \u2192 Devices\n2. \u00ABLink Desktop Device\u00BB \u2192 point the camera here\n3. Confirm the sign-in",
+                "1. На другом телефоне: Настройки \u2192 Устройства\n2. «Связать устройство» \u2192 наведите камеру\n3. Подтвердите вход"));
+        root.addView(steps, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 34, 330, 34, 0));
+
+        TextView phoneLogin = new TextView(context);
+        phoneLogin.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        phoneLogin.setGravity(Gravity.CENTER);
+        phoneLogin.setPadding(dp(12), dp(12), dp(12), dp(12));
+        ThemeBind.textColor(phoneLogin, Theme.key_windowBackgroundWhiteBlueText);
+        phoneLogin.setText(EdgeConfig.tr("Log in by phone number", "Войти по номеру телефона"));
+        phoneLogin.setOnClickListener(v -> finishFragment());
+        root.addView(phoneLogin, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 18, 430, 18, 0));
+
+        fragmentView = root;
+        requestToken();
+        return root;
+    }
+
+    private void requestToken() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        AndroidUtilities.cancelRunOnUIThread(pollRunnable);
+        AndroidUtilities.cancelRunOnUIThread(retryRunnable);
+        final TLRPC.TL_auth_exportLoginToken req = new TLRPC.TL_auth_exportLoginToken();
+        req.api_id = org.telegram.messenger.BuildVars.APP_ID;
+        req.api_hash = org.telegram.messenger.BuildVars.APP_HASH;
+        req.except_ids = new ArrayList<>();
+        tokenRequestId = getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+            tokenRequestId = -1;
+            if (fragmentView == null || getParentActivity() == null) {
+                return;
+            }
+            if (error != null || response == null) {
+                showState(EdgeConfig.tr("Could not get a code. Check the connection.", "Не удалось получить код. Проверьте соединение."));
+                AndroidUtilities.runOnUIThread(retryRunnable, 4000);
+                return;
+            }
+            if (response instanceof TLRPC.TL_auth_loginTokenSuccess) {
+                final TLRPC.TL_auth_loginTokenSuccess success = (TLRPC.TL_auth_loginTokenSuccess) response;
+                if (success.authorization instanceof TLRPC.TL_auth_authorization) {
+                    finishWithAuth((TLRPC.TL_auth_authorization) success.authorization);
+                } else {
+                    showState(EdgeConfig.tr("Signed in, but the server asked for a password. Use the usual sign-in.",
+                            "Вход подтверждён, но сервер просит пароль. Войдите обычным способом."));
+                }
+                return;
+            }
+            if (response instanceof TLRPC.TL_auth_loginTokenMigrateTo) {
+                // The account lives on another data centre: the plain flow needs a session there.
+                showState(EdgeConfig.tr("This account is on another server. Use the usual sign-in.",
+                        "Аккаунт на другом сервере. Войдите обычным способом."));
+                return;
+            }
+            if (response instanceof TLRPC.TL_auth_loginToken) {
+                final TLRPC.TL_auth_loginToken token = (TLRPC.TL_auth_loginToken) response;
+                tokenTtlSeconds = Math.max(20, token.expires - (int) (System.currentTimeMillis() / 1000));
+                tokenExpiresAt = System.currentTimeMillis() + tokenTtlSeconds * 1000L;
+                showQr(token.token);
+                AndroidUtilities.runOnUIThread(pollRunnable, 2500);
+                updateCountdown();
+            }
+        }));
+    }
+
+    private void showQr(byte[] token) {
+        try {
+            final String payload = "tg://login?token=" + Base64.encodeToString(token, Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
+            final HashMap<EncodeHintType, Object> hints = new HashMap<>();
+            hints.put(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M);
+            hints.put(EncodeHintType.MARGIN, 0);
+            final TelegramQRCodeWriter writer = new TelegramQRCodeWriter();
+            final Bitmap bitmap = writer.encode(payload, 720, 720, hints, null);
+            qrImage.setImageBitmap(bitmap);
+            subtitleView.setText(EdgeConfig.tr("Scan this code with a phone where Telegram is already open",
+                    "Отсканируйте код телефоном, где Telegram уже открыт"));
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+    }
+
+    private void showState(String text) {
+        subtitleView.setText(text);
+    }
+
+    private void updateCountdown() {
+        if (timerView == null || fragmentView == null) {
+            return;
+        }
+        final long left = Math.max(0, (tokenExpiresAt - System.currentTimeMillis()) / 1000);
+        timerView.setText(EdgeConfig.tr("The code refreshes in " + left + " s", "Код обновится через " + left + " с"));
+        AndroidUtilities.cancelRunOnUIThread(tickRunnable);
+        if (left > 0) {
+            AndroidUtilities.runOnUIThread(tickRunnable, 1000);
+        }
+    }
+
+    private void finishWithAuth(TLRPC.TL_auth_authorization auth) {
+        try {
+            AndroidUtilities.cancelRunOnUIThread(pollRunnable);
+            AndroidUtilities.cancelRunOnUIThread(tickRunnable);
+            final int account = currentAccount;
+            MessagesController.getInstance(account).cleanup();
+            ConnectionsManager.getInstance(account).setUserId(auth.user.id);
+            UserConfig.getInstance(account).clearConfig();
+            UserConfig.getInstance(account).setCurrentUser(auth.user);
+            UserConfig.getInstance(account).saveConfig(true);
+            MessagesStorage.getInstance(account).cleanup(true);
+            final ArrayList<TLRPC.User> users = new ArrayList<>();
+            users.add(auth.user);
+            MessagesStorage.getInstance(account).putUsersAndChats(users, null, true, true);
+            MessagesController.getInstance(account).putUser(auth.user, false);
+            ContactsController.getInstance(account).checkAppAccount();
+            ConnectionsManager.getInstance(account).updateDcSettings();
+            MessagesController.getInstance(account).loadAppConfig();
+            EdgeConfig.restartApp(org.telegram.messenger.ApplicationLoader.applicationContext);
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+    }
+
+    @Override
+    public void onFragmentDestroy() {
+        super.onFragmentDestroy();
+        AndroidUtilities.cancelRunOnUIThread(pollRunnable);
+        AndroidUtilities.cancelRunOnUIThread(tickRunnable);
+        AndroidUtilities.cancelRunOnUIThread(retryRunnable);
+        if (tokenRequestId >= 0) {
+            getConnectionsManager().cancelRequest(tokenRequestId, true);
+            tokenRequestId = -1;
+        }
+    }
+}

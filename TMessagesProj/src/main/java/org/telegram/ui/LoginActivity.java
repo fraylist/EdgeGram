@@ -127,6 +127,7 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.AuthTokensHelper;
 import org.telegram.messenger.BillingController;
+import org.telegram.messenger.EdgeConfig;
 import org.telegram.messenger.BuildConfig;
 import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.CallReceiver;
@@ -2150,6 +2151,20 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             phoneOutlineView.addView(linearLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 16, 8, 16, 8));
             phoneOutlineView.setText(getString(R.string.PhoneNumber));
             addView(phoneOutlineView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 58, 16, 8, 16, 8));
+
+            if (activityMode == MODE_LOGIN) {
+                final TextView qrLoginView = new TextView(context);
+                qrLoginView.setText(EdgeConfig.tr("Log in by QR code", "Войти по QR-коду"));
+                qrLoginView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+                qrLoginView.setGravity(Gravity.CENTER);
+                qrLoginView.setPadding(dp(10), dp(12), dp(10), dp(12));
+                ThemeBind.textColor(qrLoginView, Theme.key_windowBackgroundWhiteBlueText);
+                qrLoginView.setOnClickListener(v -> {
+                    AndroidUtilities.hideKeyboard(phoneField);
+                    presentFragment(new EdgeQrLoginActivity());
+                });
+                addView(qrLoginView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 16, 6, 16, 0));
+            }
 
             plusTextView = new TextView(context);
             plusTextView.setText("+");
