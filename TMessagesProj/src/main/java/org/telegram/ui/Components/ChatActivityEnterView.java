@@ -4245,11 +4245,10 @@ public class ChatActivityEnterView extends FrameLayout implements
                 fieldBg.setCornerRadius(dp(22));
                 fieldBg.setColor(getThemedColor(Theme.key_chat_messagePanelBackground));
                 messageEditTextContainer.setBackground(fieldBg);
-                // The attach button stays where Telegram puts it: since 13.4 it draws its own
-                // round glass background and repaints it later, so our oval and left shift only
-                // left an empty circle behind.
+                // The emoji button sits on the right in this mode, so the attach button goes
+                // just left of it, still inside the field.
                 messageEditTextContainer.addView(attachButton, LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT,
-                        Gravity.BOTTOM | Gravity.RIGHT, 0, 0, 2, 0));
+                        Gravity.BOTTOM | Gravity.RIGHT, 0, 0, DEFAULT_HEIGHT + 2, 0));
             } else {
                 messageEditTextContainer.addView(attachButton, LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT,
                         Gravity.BOTTOM | Gravity.RIGHT, 0, 0, 2, 0));
