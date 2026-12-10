@@ -74,6 +74,15 @@ public class EdgeQrLoginActivity extends BaseFragment {
         FrameLayout root = new FrameLayout(context);
         root.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundGray));
 
+        android.widget.ScrollView scroll = new android.widget.ScrollView(context);
+        scroll.setFillViewport(true);
+        root.addView(scroll, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+
+        LinearLayout column = new LinearLayout(context);
+        column.setOrientation(LinearLayout.VERTICAL);
+        column.setPadding(dp(18), dp(18), dp(18), dp(24));
+        scroll.addView(column, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
         card = new LinearLayout(context);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -81,7 +90,7 @@ public class EdgeQrLoginActivity extends BaseFragment {
         cardBg.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
         cardBg.setCornerRadius(dp(20));
         card.setBackground(cardBg);
-        root.addView(card, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 18, 18, 18, 0));
+        column.addView(card, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         FrameLayout qrHolder = new FrameLayout(context);
         GradientDrawable qrBg = new GradientDrawable();
@@ -116,7 +125,7 @@ public class EdgeQrLoginActivity extends BaseFragment {
         steps.setText(EdgeConfig.tr(
                 "1. On the other phone: Settings \u2192 Devices\n2. \u00ABLink Desktop Device\u00BB \u2192 point the camera here\n3. Confirm the sign-in",
                 "1. На другом телефоне: Настройки \u2192 Устройства\n2. «Связать устройство» \u2192 наведите камеру\n3. Подтвердите вход"));
-        root.addView(steps, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 34, 330, 34, 0));
+        column.addView(steps, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 16, 16, 16, 0));
 
         TextView phoneLogin = new TextView(context);
         phoneLogin.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
@@ -125,7 +134,7 @@ public class EdgeQrLoginActivity extends BaseFragment {
         ThemeBind.textColor(phoneLogin, Theme.key_windowBackgroundWhiteBlueText);
         phoneLogin.setText(EdgeConfig.tr("Log in by phone number", "Войти по номеру телефона"));
         phoneLogin.setOnClickListener(v -> finishFragment());
-        root.addView(phoneLogin, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 18, 430, 18, 0));
+        column.addView(phoneLogin, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 14, 0, 0));
 
         fragmentView = root;
         requestToken();
@@ -138,6 +147,12 @@ public class EdgeQrLoginActivity extends BaseFragment {
         }
         AndroidUtilities.cancelRunOnUIThread(pollRunnable);
         AndroidUtilities.cancelRunOnUIThread(retryRunnable);
+        if (subtitleView != null && qrImage != null && qrImage.getDrawable() == null) {
+            subtitleView.setText(EdgeConfig.tr("Getting the code\u2026", "Получаем код\u2026"));
+            if (timerView != null) {
+                timerView.setText("");
+            }
+        }
         final TLRPC.TL_auth_exportLoginToken req = new TLRPC.TL_auth_exportLoginToken();
         req.api_id = org.telegram.messenger.BuildVars.APP_ID;
         req.api_hash = org.telegram.messenger.BuildVars.APP_HASH;
@@ -148,8 +163,13 @@ public class EdgeQrLoginActivity extends BaseFragment {
                 return;
             }
             if (error != null || response == null) {
+                final String detail = error != null ? (error.text + " (" + error.code + ")") : "no response";
+                FileLog.d("EdgeQR: exportLoginToken failed, " + detail);
                 showState(EdgeConfig.tr("Could not get a code. Check the connection.", "Не удалось получить код. Проверьте соединение."));
-                AndroidUtilities.runOnUIThread(retryRunnable, 4000);
+                if (timerView != null) {
+                    timerView.setText(" " + detail);
+                }
+                AndroidUtilities.runOnUIThread(retryRunnable, 5000);
                 return;
             }
             if (response instanceof TLRPC.TL_auth_loginTokenSuccess) {
@@ -176,7 +196,7 @@ public class EdgeQrLoginActivity extends BaseFragment {
                 AndroidUtilities.runOnUIThread(pollRunnable, 2500);
                 updateCountdown();
             }
-        }));
+        }), ConnectionsManager.RequestFlagFailOnServerErrors | ConnectionsManager.RequestFlagWithoutLogin);
     }
 
     private void showQr(byte[] token) {
@@ -187,6 +207,12 @@ public class EdgeQrLoginActivity extends BaseFragment {
             hints.put(EncodeHintType.MARGIN, 0);
             final TelegramQRCodeWriter writer = new TelegramQRCodeWriter();
             final Bitmap bitmap = writer.encode(payload, 720, 720, hints, null);
+            if (bitmap == null) {
+                FileLog.d("EdgeQR: encode returned null for payload length " + payload.length());
+                showState(EdgeConfig.tr("Could not draw the code. Try again.", "Не удалось нарисовать код. Попробуйте ещё раз."));
+                return;
+            }
+            FileLog.d("EdgeQR: code ready, payload length " + payload.length());
             qrImage.setImageBitmap(bitmap);
             subtitleView.setText(EdgeConfig.tr("Scan this code with a phone where Telegram is already open",
                     "Отсканируйте код телефоном, где Telegram уже открыт"));
