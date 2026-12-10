@@ -4245,10 +4245,28 @@ public class ChatActivityEnterView extends FrameLayout implements
                 fieldBg.setCornerRadius(dp(22));
                 fieldBg.setColor(getThemedColor(Theme.key_chat_messagePanelBackground));
                 messageEditTextContainer.setBackground(fieldBg);
-                // The emoji button sits on the right in this mode, so the attach button goes
-                // just left of it, still inside the field.
-                messageEditTextContainer.addView(attachButton, LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT,
-                        Gravity.BOTTOM | Gravity.RIGHT, 0, 0, DEFAULT_HEIGHT + 2, 0));
+                // iOS style: a round button of our own left of the field. Telegram 13.4 repaints
+                // the stock attach button with a glass tint that matches the circle, so the
+                // paperclip disappeared; the icon colour here follows the circle's brightness.
+                attachButton.setVisibility(View.GONE);
+                final ImageView edgeAttach = new ImageView(context);
+                edgeAttach.setScaleType(ImageView.ScaleType.CENTER);
+                edgeAttach.setImageResource(R.drawable.msg_input_attach2);
+                final int edgeCircleColor = getThemedColor(Theme.key_chat_messagePanelBackground);
+                final float edgeLuma = (0.2126f * android.graphics.Color.red(edgeCircleColor)
+                        + 0.7152f * android.graphics.Color.green(edgeCircleColor)
+                        + 0.0722f * android.graphics.Color.blue(edgeCircleColor)) / 255f;
+                edgeAttach.setColorFilter(edgeLuma < 0.5f ? 0xffffffff : 0xff1f1f1f, PorterDuff.Mode.MULTIPLY);
+                android.graphics.drawable.GradientDrawable attachBg = new android.graphics.drawable.GradientDrawable();
+                attachBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+                attachBg.setColor(edgeCircleColor);
+                edgeAttach.setBackground(attachBg);
+                edgeAttach.setOnClickListener(v -> delegate.didPressAttachButton());
+                textFieldContainer.addView(edgeAttach, LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT,
+                        Gravity.BOTTOM | Gravity.LEFT, 0, 0, 0, 0));
+                FrameLayout.LayoutParams fieldParams = (FrameLayout.LayoutParams) messageEditTextContainer.getLayoutParams();
+                fieldParams.leftMargin = dp(DEFAULT_HEIGHT + 4);
+                messageEditTextContainer.setLayoutParams(fieldParams);
             } else {
                 messageEditTextContainer.addView(attachButton, LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT,
                         Gravity.BOTTOM | Gravity.RIGHT, 0, 0, 2, 0));

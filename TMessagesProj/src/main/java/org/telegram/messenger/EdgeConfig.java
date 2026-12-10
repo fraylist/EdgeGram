@@ -693,6 +693,10 @@ public class EdgeConfig {
                 }
                 return ghostRead();
             }
+            if (ghostRead() && object instanceof org.telegram.tgnet.tl.TL_feed.TL_feed_readFeed) {
+                // the 13.4 news feed sends its own read request, not readHistory
+                return true;
+            }
             if (ghostStories() && (object instanceof org.telegram.tgnet.tl.TL_stories.TL_stories_readStories || object instanceof org.telegram.tgnet.tl.TL_stories.TL_stories_incrementStoryViews)) {
                 return true;
             }
