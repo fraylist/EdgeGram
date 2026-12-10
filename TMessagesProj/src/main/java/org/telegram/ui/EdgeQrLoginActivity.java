@@ -165,9 +165,13 @@ public class EdgeQrLoginActivity extends BaseFragment {
             if (error != null || response == null) {
                 final String detail = error != null ? (error.text + " (" + error.code + ")") : "no response";
                 FileLog.d("EdgeQR: exportLoginToken failed, " + detail);
-                showState(EdgeConfig.tr("Could not get a code. Check the connection.", "Не удалось получить код. Проверьте соединение."));
-                if (timerView != null) {
-                    timerView.setText(" " + detail);
+                // While a code is on screen a failed poll means nothing: the shown token is
+                // still valid and the next poll reports the scan.
+                if (qrImage == null || qrImage.getDrawable() == null) {
+                    showState(EdgeConfig.tr("Could not get a code. Check the connection.", "Не удалось получить код. Проверьте соединение."));
+                    if (timerView != null) {
+                        timerView.setText(" " + detail);
+                    }
                 }
                 AndroidUtilities.runOnUIThread(retryRunnable, 5000);
                 return;
@@ -193,7 +197,7 @@ public class EdgeQrLoginActivity extends BaseFragment {
                 tokenTtlSeconds = Math.max(20, token.expires - (int) (System.currentTimeMillis() / 1000));
                 tokenExpiresAt = System.currentTimeMillis() + tokenTtlSeconds * 1000L;
                 showQr(token.token);
-                AndroidUtilities.runOnUIThread(pollRunnable, 2500);
+                AndroidUtilities.runOnUIThread(pollRunnable, 4000);
                 updateCountdown();
             }
         }), ConnectionsManager.RequestFlagFailOnServerErrors | ConnectionsManager.RequestFlagWithoutLogin);
@@ -201,7 +205,10 @@ public class EdgeQrLoginActivity extends BaseFragment {
 
     private void showQr(byte[] token) {
         try {
-            final String payload = "tg://login?token=" + Base64.encodeToString(token, Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
+            // Telegram parses the payload with the plain URL-safe Base64 decoder, so the
+            // trailing '=' padding has to be there: without it the other app sees a broken
+            // token and reports AUTH_TOKEN_EXPIRED.
+            final String payload = "tg://login?token=" + Base64.encodeToString(token, Base64.URL_SAFE | Base64.NO_WRAP);
             final HashMap<EncodeHintType, Object> hints = new HashMap<>();
             hints.put(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M);
             hints.put(EncodeHintType.MARGIN, 0);
