@@ -1187,8 +1187,8 @@ public class EdgeSettingsActivity extends UniversalFragment {
 
         final ArrayList<UItem> look = new ArrayList<>();
         look.add(check(ID_IOS_PANEL, t("iOS-style input panel", "Панель ввода в стиле iOS"),
-                t("Moves the attach button inside the field on the left. Takes effect when you reopen a chat",
-                        "Переносит скрепку внутрь поля слева. Применяется при следующем открытии чата"), EdgeConfig.iosPanel()));
+                t("Rounded input field with the emoji button inside. Takes effect when you reopen a chat",
+                        "Скруглённое поле ввода, смайлик внутри поля. Применяется при следующем открытии чата"), EdgeConfig.iosPanel()));
         look.add(check(ID_SNOW, t("Snowflakes", "Снежинки"),
                 t("Snow falls over the chat list and chats", "Снег падает в списке чатов и в переписках"), EdgeConfig.snowflakes()));
         look.add(check(ID_DELETED_COUNTER, t("Deleted counter in the chat list", "Счётчик удалёнок в списке чатов"),

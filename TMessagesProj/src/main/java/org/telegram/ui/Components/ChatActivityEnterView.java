@@ -4245,16 +4245,11 @@ public class ChatActivityEnterView extends FrameLayout implements
                 fieldBg.setCornerRadius(dp(22));
                 fieldBg.setColor(getThemedColor(Theme.key_chat_messagePanelBackground));
                 messageEditTextContainer.setBackground(fieldBg);
-                // iOS style: the attach button lives outside the input bubble, on the left
-                android.graphics.drawable.GradientDrawable attachBg = new android.graphics.drawable.GradientDrawable();
-                attachBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-                attachBg.setColor(getThemedColor(Theme.key_chat_messagePanelBackground));
-                attachButton.setBackground(attachBg);
-                textFieldContainer.addView(attachButton, LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT,
-                        Gravity.BOTTOM | Gravity.LEFT, 0, 0, 0, 0));
-                FrameLayout.LayoutParams fieldParams = (FrameLayout.LayoutParams) messageEditTextContainer.getLayoutParams();
-                fieldParams.leftMargin = dp(DEFAULT_HEIGHT + 4);
-                messageEditTextContainer.setLayoutParams(fieldParams);
+                // The attach button stays where Telegram puts it: since 13.4 it draws its own
+                // round glass background and repaints it later, so our oval and left shift only
+                // left an empty circle behind.
+                messageEditTextContainer.addView(attachButton, LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT,
+                        Gravity.BOTTOM | Gravity.RIGHT, 0, 0, 2, 0));
             } else {
                 messageEditTextContainer.addView(attachButton, LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT,
                         Gravity.BOTTOM | Gravity.RIGHT, 0, 0, 2, 0));

@@ -7078,7 +7078,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private void endListViews() {
         AndroidUtilities.cancelRunOnUIThread(listViewTick);
         listViews.moved();
->>>>>>> 4a0740dc2a41e53bbb563eee9dafdcf3999bb8d7
     }
 
     @Override
