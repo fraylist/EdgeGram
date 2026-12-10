@@ -61,7 +61,7 @@ public class EdgeQrLoginActivity extends BaseFragment {
     public View createView(Context context) {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setAllowOverlayTitle(true);
-        actionBar.setTitle(EdgeConfig.tr("Log in by QR code", "Вход по QR-коду"));
+        actionBar.setTitle(EdgeConfig.tr("Log in by QR code", "Р’С…РѕРґ РїРѕ QR-РєРѕРґСѓ"));
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(int id) {
@@ -109,7 +109,7 @@ public class EdgeQrLoginActivity extends BaseFragment {
         subtitleView.setLineSpacing(dp(2), 1.0f);
         ThemeBind.textColor(subtitleView, Theme.key_windowBackgroundWhiteBlackText);
         subtitleView.setText(EdgeConfig.tr("Scan this code with a phone where Telegram is already open",
-                "Отсканируйте код телефоном, где Telegram уже открыт"));
+                "РћС‚СЃРєР°РЅРёСЂСѓР№С‚Рµ РєРѕРґ С‚РµР»РµС„РѕРЅРѕРј, РіРґРµ Telegram СѓР¶Рµ РѕС‚РєСЂС‹С‚"));
         card.addView(subtitleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 20, 18, 20, 0));
 
         timerView = new TextView(context);
@@ -124,7 +124,7 @@ public class EdgeQrLoginActivity extends BaseFragment {
         ThemeBind.textColor(steps, Theme.key_windowBackgroundWhiteGrayText);
         steps.setText(EdgeConfig.tr(
                 "1. On the other phone: Settings \u2192 Devices\n2. \u00ABLink Desktop Device\u00BB \u2192 point the camera here\n3. Confirm the sign-in",
-                "1. На другом телефоне: Настройки \u2192 Устройства\n2. «Связать устройство» \u2192 наведите камеру\n3. Подтвердите вход"));
+                "1. РќР° РґСЂСѓРіРѕРј С‚РµР»РµС„РѕРЅРµ: РќР°СЃС‚СЂРѕР№РєРё \u2192 РЈСЃС‚СЂРѕР№СЃС‚РІР°\n2. В«РЎРІСЏР·Р°С‚СЊ СѓСЃС‚СЂРѕР№СЃС‚РІРѕВ» \u2192 РЅР°РІРµРґРёС‚Рµ РєР°РјРµСЂСѓ\n3. РџРѕРґС‚РІРµСЂРґРёС‚Рµ РІС…РѕРґ"));
         column.addView(steps, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 16, 16, 16, 0));
 
         TextView phoneLogin = new TextView(context);
@@ -132,7 +132,7 @@ public class EdgeQrLoginActivity extends BaseFragment {
         phoneLogin.setGravity(Gravity.CENTER);
         phoneLogin.setPadding(dp(12), dp(12), dp(12), dp(12));
         ThemeBind.textColor(phoneLogin, Theme.key_windowBackgroundWhiteBlueText);
-        phoneLogin.setText(EdgeConfig.tr("Log in by phone number", "Войти по номеру телефона"));
+        phoneLogin.setText(EdgeConfig.tr("Log in by phone number", "Р’РѕР№С‚Рё РїРѕ РЅРѕРјРµСЂСѓ С‚РµР»РµС„РѕРЅР°"));
         phoneLogin.setOnClickListener(v -> finishFragment());
         column.addView(phoneLogin, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 14, 0, 0));
 
@@ -148,7 +148,7 @@ public class EdgeQrLoginActivity extends BaseFragment {
         AndroidUtilities.cancelRunOnUIThread(pollRunnable);
         AndroidUtilities.cancelRunOnUIThread(retryRunnable);
         if (subtitleView != null && qrImage != null && qrImage.getDrawable() == null) {
-            subtitleView.setText(EdgeConfig.tr("Getting the code\u2026", "Получаем код\u2026"));
+            subtitleView.setText(EdgeConfig.tr("Getting the code\u2026", "РџРѕР»СѓС‡Р°РµРј РєРѕРґ\u2026"));
             if (timerView != null) {
                 timerView.setText("");
             }
@@ -165,10 +165,15 @@ public class EdgeQrLoginActivity extends BaseFragment {
             if (error != null || response == null) {
                 final String detail = error != null ? (error.text + " (" + error.code + ")") : "no response";
                 FileLog.d("EdgeQR: exportLoginToken failed, " + detail);
+                if (error != null && error.text != null && error.text.contains("SESSION_PASSWORD_NEEDED")) {
+                    // the scan went through, the account is protected by a two-step password
+                    showPasswordStep();
+                    return;
+                }
                 // While a code is on screen a failed poll means nothing: the shown token is
                 // still valid and the next poll reports the scan.
                 if (qrImage == null || qrImage.getDrawable() == null) {
-                    showState(EdgeConfig.tr("Could not get a code. Check the connection.", "Не удалось получить код. Проверьте соединение."));
+                    showState(EdgeConfig.tr("Could not get a code. Check the connection.", "РќРµ СѓРґР°Р»РѕСЃСЊ РїРѕР»СѓС‡РёС‚СЊ РєРѕРґ. РџСЂРѕРІРµСЂСЊС‚Рµ СЃРѕРµРґРёРЅРµРЅРёРµ."));
                     if (timerView != null) {
                         timerView.setText(" " + detail);
                     }
@@ -182,14 +187,14 @@ public class EdgeQrLoginActivity extends BaseFragment {
                     finishWithAuth((TLRPC.TL_auth_authorization) success.authorization);
                 } else {
                     showState(EdgeConfig.tr("Signed in, but the server asked for a password. Use the usual sign-in.",
-                            "Вход подтверждён, но сервер просит пароль. Войдите обычным способом."));
+                            "Р’С…РѕРґ РїРѕРґС‚РІРµСЂР¶РґС‘РЅ, РЅРѕ СЃРµСЂРІРµСЂ РїСЂРѕСЃРёС‚ РїР°СЂРѕР»СЊ. Р’РѕР№РґРёС‚Рµ РѕР±С‹С‡РЅС‹Рј СЃРїРѕСЃРѕР±РѕРј."));
                 }
                 return;
             }
             if (response instanceof TLRPC.TL_auth_loginTokenMigrateTo) {
                 // The account lives on another data centre: the plain flow needs a session there.
                 showState(EdgeConfig.tr("This account is on another server. Use the usual sign-in.",
-                        "Аккаунт на другом сервере. Войдите обычным способом."));
+                        "РђРєРєР°СѓРЅС‚ РЅР° РґСЂСѓРіРѕРј СЃРµСЂРІРµСЂРµ. Р’РѕР№РґРёС‚Рµ РѕР±С‹С‡РЅС‹Рј СЃРїРѕСЃРѕР±РѕРј."));
                 return;
             }
             if (response instanceof TLRPC.TL_auth_loginToken) {
@@ -216,13 +221,13 @@ public class EdgeQrLoginActivity extends BaseFragment {
             final Bitmap bitmap = writer.encode(payload, 720, 720, hints, null);
             if (bitmap == null) {
                 FileLog.d("EdgeQR: encode returned null for payload length " + payload.length());
-                showState(EdgeConfig.tr("Could not draw the code. Try again.", "Не удалось нарисовать код. Попробуйте ещё раз."));
+                showState(EdgeConfig.tr("Could not draw the code. Try again.", "РќРµ СѓРґР°Р»РѕСЃСЊ РЅР°СЂРёСЃРѕРІР°С‚СЊ РєРѕРґ. РџРѕРїСЂРѕР±СѓР№С‚Рµ РµС‰С‘ СЂР°Р·."));
                 return;
             }
             FileLog.d("EdgeQR: code ready, payload length " + payload.length());
             qrImage.setImageBitmap(bitmap);
             subtitleView.setText(EdgeConfig.tr("Scan this code with a phone where Telegram is already open",
-                    "Отсканируйте код телефоном, где Telegram уже открыт"));
+                    "РћС‚СЃРєР°РЅРёСЂСѓР№С‚Рµ РєРѕРґ С‚РµР»РµС„РѕРЅРѕРј, РіРґРµ Telegram СѓР¶Рµ РѕС‚РєСЂС‹С‚"));
         } catch (Throwable e) {
             FileLog.e(e);
         }
@@ -232,12 +237,84 @@ public class EdgeQrLoginActivity extends BaseFragment {
         subtitleView.setText(text);
     }
 
+    /** The scan was accepted, but the account has a two-step verification password. */
+    private void showPasswordStep() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        AndroidUtilities.cancelRunOnUIThread(pollRunnable);
+        AndroidUtilities.cancelRunOnUIThread(retryRunnable);
+        final org.telegram.ui.Components.EditTextBoldCursor edit = new org.telegram.ui.Components.EditTextBoldCursor(getParentActivity());
+        edit.setHintText(EdgeConfig.tr("Password", "РџР°СЂРѕР»СЊ"), true);
+        edit.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        edit.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
+        edit.setPadding(dp(16), dp(14), dp(16), dp(14));
+        ThemeBind.textColor(edit, Theme.key_windowBackgroundWhiteBlackText);
+        ThemeBind.hintTextColor(edit, Theme.key_windowBackgroundWhiteHintText);
+        final FrameLayout box = new FrameLayout(getParentActivity());
+        box.setPadding(dp(18), dp(10), dp(18), 0);
+        box.addView(edit, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        final android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(getParentActivity());
+        builder.setTitle(EdgeConfig.tr("Two-step verification", "Р”РІСѓС…СЌС‚Р°РїРЅР°СЏ РїСЂРѕРІРµСЂРєР°"));
+        builder.setView(box);
+        builder.setPositiveButton(EdgeConfig.tr("Done", "Р“РѕС‚РѕРІРѕ"), (d, w) -> checkPassword(edit.getText().toString()));
+        builder.setNegativeButton(EdgeConfig.tr("Cancel", "РћС‚РјРµРЅР°"), (d, w) -> requestToken());
+        showDialog(builder.create());
+    }
+
+    private void checkPassword(String password) {
+        if (TextUtils.isEmpty(password)) {
+            return;
+        }
+        showState(EdgeConfig.tr("Checking the password\u2026", "РџСЂРѕРІРµСЂСЏРµРј РїР°СЂРѕР»СЊ\u2026"));
+        final org.telegram.tgnet.tl.TL_account.getPassword req = new org.telegram.tgnet.tl.TL_account.getPassword();
+        getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+            if (response instanceof org.telegram.tgnet.tl.TL_account.TL_password) {
+                performPasswordCheck((org.telegram.tgnet.tl.TL_account.TL_password) response, password);
+            } else {
+                showState(EdgeConfig.tr("Could not check the password. Try again.", "РќРµ СѓРґР°Р»РѕСЃСЊ РїСЂРѕРІРµСЂРёС‚СЊ РїР°СЂРѕР»СЊ. РџРѕРїСЂРѕР±СѓР№С‚Рµ РµС‰С‘ СЂР°Р·."));
+            }
+        }), ConnectionsManager.RequestFlagWithoutLogin);
+    }
+
+    private void performPasswordCheck(final org.telegram.tgnet.tl.TL_account.TL_password pwd, final String password) {
+        org.telegram.messenger.Utilities.globalQueue.postRunnable(() -> {
+            TLRPC.TL_inputCheckPasswordSRP check = null;
+            final TLRPC.PasswordKdfAlgo algo = pwd.current_algo;
+            if (algo instanceof TLRPC.TL_passwordKdfAlgoSHA256SHA256PBKDF2HMACSHA512iter100000SHA256ModPow) {
+                final TLRPC.TL_passwordKdfAlgoSHA256SHA256PBKDF2HMACSHA512iter100000SHA256ModPow modPow =
+                        (TLRPC.TL_passwordKdfAlgoSHA256SHA256PBKDF2HMACSHA512iter100000SHA256ModPow) algo;
+                final byte[] x = org.telegram.messenger.SRPHelper.getX(AndroidUtilities.getStringBytes(password), modPow);
+                check = org.telegram.messenger.SRPHelper.startCheck(x, pwd.srp_id, pwd.srp_B, modPow);
+            }
+            final TLRPC.TL_inputCheckPasswordSRP finalCheck = check;
+            AndroidUtilities.runOnUIThread(() -> {
+                if (finalCheck == null) {
+                    showState(EdgeConfig.tr("Wrong password. Try again.", "РќРµРІРµСЂРЅС‹Р№ РїР°СЂРѕР»СЊ. РџРѕРїСЂРѕР±СѓР№С‚Рµ РµС‰С‘ СЂР°Р·."));
+                    showPasswordStep();
+                    return;
+                }
+                final TLRPC.TL_auth_checkPassword req = new TLRPC.TL_auth_checkPassword();
+                req.password = finalCheck;
+                getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+                    if (response instanceof TLRPC.TL_auth_authorization) {
+                        finishWithAuth((TLRPC.TL_auth_authorization) response);
+                    } else {
+                        FileLog.d("EdgeQR: checkPassword failed, " + (error != null ? error.text : "no response"));
+                        showState(EdgeConfig.tr("Wrong password. Try again.", "РќРµРІРµСЂРЅС‹Р№ РїР°СЂРѕР»СЊ. РџРѕРїСЂРѕР±СѓР№С‚Рµ РµС‰С‘ СЂР°Р·."));
+                        showPasswordStep();
+                    }
+                }), ConnectionsManager.RequestFlagFailOnServerErrors | ConnectionsManager.RequestFlagWithoutLogin);
+            });
+        });
+    }
+
     private void updateCountdown() {
         if (timerView == null || fragmentView == null) {
             return;
         }
         final long left = Math.max(0, (tokenExpiresAt - System.currentTimeMillis()) / 1000);
-        timerView.setText(EdgeConfig.tr("The code refreshes in " + left + " s", "Код обновится через " + left + " с"));
+        timerView.setText(EdgeConfig.tr("The code refreshes in " + left + " s", "РљРѕРґ РѕР±РЅРѕРІРёС‚СЃСЏ С‡РµСЂРµР· " + left + " СЃ"));
         AndroidUtilities.cancelRunOnUIThread(tickRunnable);
         if (left > 0) {
             AndroidUtilities.runOnUIThread(tickRunnable, 1000);
