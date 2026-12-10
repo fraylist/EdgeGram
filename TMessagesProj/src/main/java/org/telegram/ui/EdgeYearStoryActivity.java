@@ -67,6 +67,13 @@ public class EdgeYearStoryActivity extends BaseFragment {
 
     @Override
     public View createView(Context context) {
+        actionBar.setVisibility(View.GONE);
+        if (getParentActivity() != null) {
+            try {
+                getParentActivity().getWindow().setStatusBarColor(0xff16222f);
+            } catch (Throwable ignore) {
+            }
+        }
         fragmentView = new FrameLayout(context);
         root = (FrameLayout) fragmentView;
         root.setBackgroundColor(0xff0d141d);
@@ -92,6 +99,16 @@ public class EdgeYearStoryActivity extends BaseFragment {
         });
 
         root.setOnTouchListener(this::onTouch);
+        // the bar keeps its slot but is painted as part of the story: no separate strip
+        actionBar.setVisibility(View.VISIBLE);
+        actionBar.setBackgroundColor(0xff16222f);
+        actionBar.setTitle(null);
+        actionBar.setSubtitle(null);
+        root.post(() -> {
+            if (fragmentView != null) {
+                fragmentView.requestLayout();
+            }
+        });
         return root;
     }
 
@@ -181,7 +198,7 @@ public class EdgeYearStoryActivity extends BaseFragment {
     }
 
     private View buildIntro(Context context) {
-        LinearLayout col = baseColumn(context, 0xff2b4d7a);
+        LinearLayout col = baseColumn(context, 0xff16222f);
 
         TextView badge = line(context, "2026 · " + EdgeConfig.tr("your year", "личные итоги"), 11, 0xff9fc9ee);
         GradientDrawable pill = new GradientDrawable();
@@ -231,7 +248,7 @@ public class EdgeYearStoryActivity extends BaseFragment {
     }
 
     private View buildMessages(Context context) {
-        LinearLayout col = baseColumn(context, 0xff101a25);
+        LinearLayout col = baseColumn(context, 0xff16222f);
         col.addView(kicker(context, EdgeConfig.tr("messages", "сообщения"), 0xff8ea0b4));
 
         final TextView total = big(context, "0", 52, 0xffffffff);
@@ -258,7 +275,7 @@ public class EdgeYearStoryActivity extends BaseFragment {
     }
 
     private View buildMedia(Context context) {
-        LinearLayout col = baseColumn(context, 0xff101a25);
+        LinearLayout col = baseColumn(context, 0xff16222f);
         col.addView(kicker(context, EdgeConfig.tr("gigabytes", "гигабайты"), 0xff8ea0b4));
 
         final long bytes = stats == null ? 0 : stats.mediaBytes();
@@ -359,7 +376,7 @@ public class EdgeYearStoryActivity extends BaseFragment {
     }
 
     private View buildPeople(Context context) {
-        LinearLayout col = baseColumn(context, 0xff3a2b4d);
+        LinearLayout col = baseColumn(context, 0xff16222f);
         col.addView(kicker(context, EdgeConfig.tr("person of the year", "главный человек года"), 0xffb9a3d6));
 
         final LinearLayout fav = new LinearLayout(context);
