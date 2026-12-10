@@ -22,6 +22,15 @@ public class EdgeChangelog {
     }
 
     public static final Entry[] ENTRIES = new Entry[]{
+            new Entry(73289, "13.2.2 r28",
+                    new String[]{
+                            "Sign in with the official Telegram identity: a new login no longer ends with \"try again later\"",
+                            "Hide the \u00ABAll\u00BB tab: the chat list opens on your first folder"
+                    },
+                    new String[]{
+                            "Вход с официальной личностью Telegram: новый вход больше не заканчивается «попробуйте позже»",
+                            "Скрыть вкладку «Все»: список чатов открывается сразу на первой папке"
+                    }),
             new Entry(73279, "13.2.2 r27",
                     new String[]{"login fix"},
                     new String[]{"фикс входа"}),

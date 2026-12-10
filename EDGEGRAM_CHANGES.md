@@ -93,3 +93,22 @@
 - из `TextCheckCell2` и `NotificationsCheckCell` убран вертикальный разделитель рядом с тумблером.
 
 При обновлении Telegram: если апстрим меняет `Switch.java` — переносим наш участок `onDraw` (ветку `magic`) на новый код; если меняет ячейки — достаточно сохранить вызовы `EdgeSwitch.width()/height()`.
+
+## Официальная личность для входа — для будущих переносов на новую базу
+
+Сервер отвечает `API_ID_PUBLISHED_FLOOD` на новый вход, если клиент представляется «чужим». Поэтому EdgeGram представляется официальным клиентом Telegram, оставаясь отдельным приложением со своим пакетом.
+
+Где это:
+- `BuildVars.java` — `APP_ID = 4`, `APP_HASH = 014b35…`, флаг `OFFICIAL_IDENTITY` и константы `OFFICIAL_PACKAGE_ID`, `OFFICIAL_INSTALLER`, `OFFICIAL_APP_VERSION`, `OFFICIAL_CERT_SHA256`;
+- `AndroidUtilities.getCertificateSHA256Fingerprint()` — возвращает официальный отпечаток сертификата, он уходит в `params.data`;
+- `ConnectionsManager.init(...)` — при `OFFICIAL_IDENTITY` подставляет официальные `installer`, `package_id` и `app_version`.
+
+При обновлении Telegram: проверить, что `native_init` по-прежнему принимает `installer` и `packageId`, и что `initConnection` в `jni/tgnet/ConnectionsManager.cpp` шлёт `params.installer` и `params.package_id`. После мержа обязательно проверить вход в аккаунт с нуля — это единственный надёжный тест.
+
+## Скрытие вкладки «Все»
+
+- `EdgeConfig.hideAllFolder()` — ключ `hideAllFolder`, по умолчанию выключен;
+- строка в `EdgeSettingsActivity.fillCustom()` в разделе «Раскладка»;
+- `DialogsActivity.updateFilterTabs()` — не добавляет вкладку фильтра по умолчанию, переносит выбранную страницу на первую папку, не применяет stableId-переключение и умеет работать без вкладок, когда папка всего одна.
+
+При обновлении Telegram: это три участка в `updateFilterTabs()` плюс два маленьких помощника `defaultFilterIndex()` и `firstVisibleFilterIndex()`; если апстрим перепишет сборку вкладок — переносим их вместе.
