@@ -1,15 +1,15 @@
 {
-  "versionCode": 73279,
-  "versionName": "13.2.2 r27",
-  "changelog": "• фикс входа",
+  "versionCode": 73289,
+  "versionName": "13.2.2 r28",
+  "changelog": "• вход по официальной личности Telegram: новый вход больше не заканчивается «попробуйте позже»\n• скрытие вкладки «Все»: список чатов открывается сразу на первой папке",
   "force": false,
   "minVersion": 73120,
   "arm64": {
-    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r27/EdgeGram-13.2.2-r27-arm64.apk",
-    "sha256": "c41a5dd6842efa80bf509da50d48022ef1ea1ff8b561e3b7fd6fe3bc2f4f4d0b"
+    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r28/EdgeGram-13.2.2-r28-arm64.apk",
+    "sha256": "7e0cb6a4b1278802881673ca7dcd99b379288ee5a402bf0a05de975cb87a4c0e"
   },
   "universal": {
-    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r27/EdgeGram-13.2.2-r27-universal.apk",
-    "sha256": "42f8164ff11258364c3ea3bc6de4370532addee77037086edd93b8286dcd2481"
+    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r28/EdgeGram-13.2.2-r28-universal.apk",
+    "sha256": "2bd4eee8166b5077e53032d65683070ee0082922cc2d09539293537c48166143"
   }
 }
