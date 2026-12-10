@@ -22,6 +22,19 @@ public class EdgeChangelog {
     }
 
     public static final Entry[] ENTRIES = new Entry[]{
+            new Entry(74299, "13.4.6 build 29",
+                    new String[]{
+                            "New Telegram base 13.4.6: the news tab, speech to text and the fixes that came with it",
+                            "Sign in with the official Telegram identity: a new login no longer ends with \"try again later\"",
+                            "Hide the \u00ABAll\u00BB tab: the chat list opens on your first folder",
+                            "iOS input panel: the paperclip is back in its round button"
+                    },
+                    new String[]{
+                            "Новая база Telegram 13.4.6: лента «Новости», расшифровка голосовых и исправления от Telegram",
+                            "Вход с официальной личностью Telegram: новый вход больше не заканчивается «попробуйте позже»",
+                            "Скрыть вкладку «Все»: список чатов открывается сразу на первой папке",
+                            "iOS-панель ввода: скрепка снова в своём кружке и видна"
+                    }),
             new Entry(73289, "13.2.2 r28",
                     new String[]{
                             "Sign in with the official Telegram identity: a new login no longer ends with \"try again later\"",
