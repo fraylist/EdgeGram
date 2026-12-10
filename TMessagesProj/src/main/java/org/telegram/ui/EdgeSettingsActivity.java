@@ -130,6 +130,7 @@ public class EdgeSettingsActivity extends UniversalFragment {
     private static final int ID_STORAGE_FILES = 93;
     private static final int ID_SWITCH_STYLE = 94;
     private static final int ID_HIDE_ALL_FOLDER = 95;
+    private static final int ID_YEAR_REVIEW = 96;
     private static final int ID_RETENTION_FOREVER = 87;
     private static final int ID_RETENTION_30 = 88;
     private static final int ID_RETENTION_90 = 89;
@@ -493,6 +494,8 @@ public class EdgeSettingsActivity extends UniversalFragment {
                 t("Voice transcription, API keys", "Расшифровка голосовых, API-ключи")));
         items.add(SettingsActivity.SettingCell.Factory.of(ID_OPEN_BASE + 8, IconBackgroundColors.BLUE_ALT.top, IconBackgroundColors.BLUE_ALT.bottom, R.drawable.settings_faq,
                 t("FAQ and help", "FAQ и помощь"), t("Every feature explained in plain words", "Про каждую функцию простыми словами")));
+        items.add(SettingsActivity.SettingCell.Factory.of(ID_YEAR_REVIEW, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_data,
+                t("Year in review", "Итоги года"), t("Your year in numbers, as a story", "Твой год в цифрах, в формате сторис")));
         items.add(UItem.asShadow(t("EdgeGram is built on Telegram for Android. Your data stays on the device.", "EdgeGram построен на Telegram для Android. Ваши данные остаются на устройстве.")));
     }
 
@@ -1931,6 +1934,10 @@ public class EdgeSettingsActivity extends UniversalFragment {
             }
             case ID_WHATS_NEW: {
             presentFragment(new EdgeWhatsNewActivity());
+            break;
+        }
+        case ID_YEAR_REVIEW: {
+            presentFragment(new EdgeYearStoryActivity());
             break;
         }
         case ID_REPORT_BUG: {
