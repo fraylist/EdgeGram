@@ -26,4 +26,4 @@ jobs:
           fi
           git remote add gitlab "https://oauth2:${GITLAB_TOKEN}@gitlab.com/${GITLAB_REPO}.git"
           git push gitlab --all
-          git push gitlab --tags
+          git push gitlab --tags --force
