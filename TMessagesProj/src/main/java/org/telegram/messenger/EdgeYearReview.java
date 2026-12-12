@@ -218,11 +218,11 @@ public class EdgeYearReview {
 
     public static String formatSize(long bytes) {
         if (bytes < 1024L * 1024L) {
-            return String.format(Locale.US, "%d КБ", bytes / 1024L);
+            return String.format(Locale.US, "%d %s", bytes / 1024L, EdgeConfig.tr("KB", "КБ"));
         }
         if (bytes < 1024L * 1024L * 1024L) {
-            return String.format(Locale.US, "%d МБ", bytes / (1024L * 1024L));
+            return String.format(Locale.US, "%d %s", bytes / (1024L * 1024L), EdgeConfig.tr("MB", "МБ"));
         }
-        return String.format(Locale.US, "%.0f ГБ", bytes / (1024.0 * 1024.0 * 1024.0));
+        return String.format(Locale.US, "%.0f %s", bytes / (1024.0 * 1024.0 * 1024.0), EdgeConfig.tr("GB", "ГБ"));
     }
 }

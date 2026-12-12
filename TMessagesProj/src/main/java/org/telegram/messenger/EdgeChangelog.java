@@ -22,6 +22,17 @@ public class EdgeChangelog {
     }
 
     public static final Entry[] ENTRIES = new Entry[]{
+            new Entry(74309, "13.4.6 build 30",
+                    new String[]{
+                            "Year in review: your numbers as a story, in EdgeGram settings",
+                            "Edits show what changed: removed in red strikethrough, added in green, in All deleted and in the chat menu",
+                            "EdgeGram channel and chat links at the top of the FAQ"
+                    },
+                    new String[]{
+                            "«Итоги года»: твой год в цифрах в формате сторис — в настройках EdgeGram",
+                            "Правки показывают изменения: убрано красным зачёркнутым, добавлено зелёным — в «Все удалёнки» и в меню сообщения",
+                            "Канал и чат EdgeGram — ссылки в самом верху FAQ"
+                    }),
             new Entry(74299, "13.4.6 build 29",
                     new String[]{
                             "New Telegram base 13.4.6: the news tab, speech to text and the fixes that came with it",
