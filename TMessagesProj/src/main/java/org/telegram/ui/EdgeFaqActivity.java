@@ -470,12 +470,79 @@ public class EdgeFaqActivity extends UniversalFragment {
         return EdgeConfig.tr("FAQ and help", "FAQ и помощь");
     }
 
+    private View buildCommunityRow() {
+        final Context ctx = getContext();
+        final LinearLayout row = new LinearLayout(ctx);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+
+        final LinearLayout.LayoutParams first = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+        first.rightMargin = AndroidUtilities.dp(8);
+        row.addView(buildCommunityTile(ctx, 0xff6ab2f2, 0xff3d8bfd, "\uD83D\uDCE3",
+                EdgeConfig.tr("Channel", "Канал"), EdgeConfig.tr("Releases and news", "Обновления и новости"),
+                "https://t.me/EdgeGramOriginal"), first);
+
+        row.addView(buildCommunityTile(ctx, 0xff4cb05f, 0xff2f8f45, "\uD83D\uDCAC",
+                EdgeConfig.tr("Chat", "Чат"), EdgeConfig.tr("Questions and bugs", "Вопросы и баги"),
+                "https://t.me/EdgeGramChat"), new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
+        return row;
+    }
+
+    private View buildCommunityTile(Context ctx, int colorTop, int colorBottom, String emoji,
+                                    String title, String subtitle, String url) {
+        final LinearLayout tile = new LinearLayout(ctx);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setMinimumHeight(AndroidUtilities.dp(104));
+        tile.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(12), AndroidUtilities.dp(12), AndroidUtilities.dp(12));
+        final GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(AndroidUtilities.dp(14));
+        bg.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+        tile.setBackground(bg);
+
+        final TextView icon = new TextView(ctx);
+        icon.setText(emoji);
+        icon.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17);
+        icon.setGravity(Gravity.CENTER);
+        final GradientDrawable iconBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{colorTop, colorBottom});
+        iconBg.setCornerRadius(AndroidUtilities.dp(11));
+        icon.setBackground(iconBg);
+        tile.addView(icon, new LinearLayout.LayoutParams(AndroidUtilities.dp(38), AndroidUtilities.dp(38)));
+
+        final TextView name = new TextView(ctx);
+        name.setText(title);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13.5f);
+        name.setTypeface(AndroidUtilities.bold());
+        name.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        tile.addView(name, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        final TextView sub = new TextView(ctx);
+        sub.setText(subtitle);
+        sub.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10.5f);
+        sub.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
+        tile.addView(sub, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        tile.setOnClickListener(v -> {
+            try {
+                org.telegram.messenger.browser.Browser.openUrl(getParentActivity(), url);
+            } catch (Throwable e) {
+                org.telegram.messenger.FileLog.e(e);
+            }
+        });
+        return tile;
+    }
+
+
     private static String pick(Object[] row, int indexEn, int indexRu) {
         return EdgeConfig.tr((String) row[indexEn], (String) row[indexRu]);
     }
 
     @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
+        if (query.isEmpty()) {
+            items.add(UItem.asHeader(EdgeConfig.tr("Our community", "Наше сообщество")));
+            items.add(UItem.asCustom(buildCommunityRow()));
+            items.add(UItem.asShadow(EdgeConfig.tr("The channel has releases and news, the chat is for questions and bug reports.",
+                    "В канале — релизы и новости, в чате — вопросы и сообщения о багах.")));
+        }
         if (query.isEmpty()) {
             items.add(UItem.asHeader(EdgeConfig.tr("How to read this page", "Как читать эту страницу")));
             items.add(UItem.asShadow(EdgeConfig.tr(
