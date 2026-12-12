@@ -475,50 +475,65 @@ public class EdgeFaqActivity extends UniversalFragment {
         final LinearLayout row = new LinearLayout(ctx);
         row.setOrientation(LinearLayout.HORIZONTAL);
 
-        final LinearLayout.LayoutParams first = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
-        first.rightMargin = AndroidUtilities.dp(8);
-        row.addView(buildCommunityTile(ctx, 0xff6ab2f2, 0xff3d8bfd, "\uD83D\uDCE3",
-                EdgeConfig.tr("Channel", "Канал"), EdgeConfig.tr("Releases and news", "Обновления и новости"),
+        final LinearLayout.LayoutParams first = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        first.rightMargin = AndroidUtilities.dp(9);
+        row.addView(buildCommunityTile(ctx, true, "\uD83D\uDCE3", EdgeConfig.tr("Channel", "Канал"),
+                EdgeConfig.tr("Releases and news", "Релизы и новости"),
                 "https://t.me/EdgeGramOriginal"), first);
 
-        row.addView(buildCommunityTile(ctx, 0xff4cb05f, 0xff2f8f45, "\uD83D\uDCAC",
-                EdgeConfig.tr("Chat", "Чат"), EdgeConfig.tr("Questions and bugs", "Вопросы и баги"),
-                "https://t.me/EdgeGramChat"), new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
+        row.addView(buildCommunityTile(ctx, false, "\uD83D\uDCAC", EdgeConfig.tr("Chat", "Чат"),
+                EdgeConfig.tr("Questions and bugs", "Вопросы и баги"),
+                "https://t.me/EdgeGramChat"), new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         return row;
     }
 
-    private View buildCommunityTile(Context ctx, int colorTop, int colorBottom, String emoji,
-                                    String title, String subtitle, String url) {
+    private View buildCommunityTile(Context ctx, boolean blue, String emoji, String title, String subtitle, String url) {
         final LinearLayout tile = new LinearLayout(ctx);
         tile.setOrientation(LinearLayout.VERTICAL);
-        tile.setMinimumHeight(AndroidUtilities.dp(104));
-        tile.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(12), AndroidUtilities.dp(12), AndroidUtilities.dp(12));
-        final GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(AndroidUtilities.dp(14));
-        bg.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+        tile.setMinimumHeight(AndroidUtilities.dp(102));
+        tile.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(12), AndroidUtilities.dp(12), AndroidUtilities.dp(11));
+
+        final GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                blue ? new int[]{0x4d3d8bfd, 0x8c1e3454} : new int[]{0x4d4cb05f, 0x8c1a3a24});
+        bg.setCornerRadius(AndroidUtilities.dp(16));
+        bg.setStroke(AndroidUtilities.dp(1), blue ? 0x476ab2f2 : 0x406ee7a8);
         tile.setBackground(bg);
 
         final TextView icon = new TextView(ctx);
         icon.setText(emoji);
-        icon.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17);
+        icon.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
         icon.setGravity(Gravity.CENTER);
-        final GradientDrawable iconBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{colorTop, colorBottom});
-        iconBg.setCornerRadius(AndroidUtilities.dp(11));
+        final GradientDrawable iconBg = new GradientDrawable();
+        iconBg.setCornerRadius(AndroidUtilities.dp(9));
+        iconBg.setColor(0x26ffffff);
         icon.setBackground(iconBg);
-        tile.addView(icon, new LinearLayout.LayoutParams(AndroidUtilities.dp(38), AndroidUtilities.dp(38)));
+        tile.addView(icon, new LinearLayout.LayoutParams(AndroidUtilities.dp(30), AndroidUtilities.dp(30)));
+
+        tile.addView(new View(ctx), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         final TextView name = new TextView(ctx);
         name.setText(title);
-        name.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13.5f);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
         name.setTypeface(AndroidUtilities.bold());
-        name.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        name.setTextColor(0xfff0f5fa);
         tile.addView(name, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
+        final LinearLayout bottom = new LinearLayout(ctx);
+        bottom.setOrientation(LinearLayout.HORIZONTAL);
+        bottom.setGravity(Gravity.BOTTOM);
         final TextView sub = new TextView(ctx);
         sub.setText(subtitle);
-        sub.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10.5f);
-        sub.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
-        tile.addView(sub, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        sub.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10);
+        sub.setTextColor(0xa8e9f0f7);
+        sub.setMaxLines(2);
+        bottom.addView(sub, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        final TextView arrow = new TextView(ctx);
+        arrow.setText("\u2197");
+        arrow.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        arrow.setTextColor(blue ? 0xff9fc9ee : 0xff9fe8bd);
+        bottom.addView(arrow);
+        tile.addView(bottom, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         tile.setOnClickListener(v -> {
             try {
