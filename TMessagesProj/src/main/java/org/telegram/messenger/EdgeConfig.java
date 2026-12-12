@@ -171,6 +171,16 @@ public class EdgeConfig {
     public static boolean gooeyAvatar() { return get(GOOEY_AVATAR, true); }
     public static boolean hideBottomTabs() { return get(HIDE_BOTTOM_TABS, false); }
     public static boolean hideAllFolder() { return get(HIDE_ALL_FOLDER, false); }
+
+    /** Last FCM registration result: "ok" or the server error text. */
+    public static String pushStatus() { return getString("pushStatus", ""); }
+
+    public static void setPushStatus(String value) {
+        try {
+            p().edit().putString("pushStatus", value).commit();
+        } catch (Throwable ignore) {
+        }
+    }
     public static boolean miniSenderAvatar() { return get(MINI_SENDER_AVATAR, false); }
     public static boolean mediaPreview() { return get(MEDIA_PREVIEW, true); }
 

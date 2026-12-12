@@ -14537,10 +14537,13 @@ public class MessagesController extends BaseController implements NotificationCe
                 if (BuildVars.LOGS_ENABLED) {
                     FileLog.d("account " + currentAccount + " registered for push, push type: " + pushType);
                 }
+                EdgeConfig.setPushStatus("ok");
                 getUserConfig().registeredForPush = true;
                 SharedConfig.pushString = regid;
                 SharedConfig.pushType = pushType;
                 getUserConfig().saveConfig(false);
+            } else {
+                EdgeConfig.setPushStatus(error != null ? error.text + " (" + error.code + ")" : "no response");
             }
             AndroidUtilities.runOnUIThread(() -> registeringForPush = false);
         });

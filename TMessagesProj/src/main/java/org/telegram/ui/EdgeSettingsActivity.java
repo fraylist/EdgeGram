@@ -131,6 +131,7 @@ public class EdgeSettingsActivity extends UniversalFragment {
     private static final int ID_SWITCH_STYLE = 94;
     private static final int ID_HIDE_ALL_FOLDER = 95;
     private static final int ID_YEAR_REVIEW = 96;
+    private static final int ID_PUSH_STATUS = 97;
     private static final int ID_RETENTION_FOREVER = 87;
     private static final int ID_RETENTION_30 = 88;
     private static final int ID_RETENTION_90 = 89;
@@ -1630,11 +1631,23 @@ public class EdgeSettingsActivity extends UniversalFragment {
                 "Разрешите автозапуск, работу в фоне и снимите ограничения батареи для EdgeGram в настройках системы.");
     }
 
+    private String pushStatusLabel() {
+        final String status = EdgeConfig.pushStatus();
+        if (status.length() == 0) {
+            return t("Not checked", "Не проверялась");
+        }
+        if ("ok".equals(status)) {
+            return t("Connected", "Подключена");
+        }
+        return status;
+    }
+
     private void fillTools(ArrayList<UItem> items) {
         items.add(UItem.asHeader(t("Tools", "Инструменты")));
         items.add(UItem.asButton(ID_STT, t("Voice transcription", "Расшифровка голосовых"), EdgeConfig.getSttKey().isEmpty() ? t("Not set up", "Не настроена") : t("On", "Включена")));
         items.add(UItem.asButton(ID_API_KEYS, t("API keys", "API-ключи"), EdgeConfig.hasCustomApiKeys() ? t("Custom", "Свои") : t("Built-in", "Встроенные")));
         items.add(UItem.asButton(ID_OPEN_BASE + PAGE_NOTIFY, t("Notifications", "Уведомления"), t("Check", "Проверить")));
+        items.add(UItem.asButton(ID_PUSH_STATUS, t("Push registration", "Пуш-регистрация"), pushStatusLabel()));
         items.add(UItem.asButton(ID_CHECK_UPDATES, t("Check for updates", "Проверить обновления"),
                 t("Version", "Версия") + " " + EdgeUpdater.currentVersionCode(getParentActivity())));
         items.add(UItem.asButton(ID_WHATS_NEW, t("What's new", "Что нового")));
@@ -1938,6 +1951,53 @@ public class EdgeSettingsActivity extends UniversalFragment {
         }
         case ID_YEAR_REVIEW: {
             presentFragment(new EdgeYearStoryActivity());
+            break;
+        }
+        case ID_PUSH_STATUS: {
+            final String known = EdgeConfig.pushStatus();
+            if (known.length() > 0 && !"ok".equals(known)) {
+                final android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(getParentActivity());
+                builder.setTitle(t("Push status", "Статус пуша"));
+                builder.setMessage(known);
+                builder.setPositiveButton(t("Close", "Закрыть"), null);
+                showDialog(builder.create());
+                break;
+            }
+            final String token = org.telegram.messenger.SharedConfig.pushString;
+            if (token == null || token.length() == 0) {
+                android.widget.Toast.makeText(getParentActivity(), t("Requesting the push token\u2026", "Запрашиваем пуш-токен\u2026"), android.widget.Toast.LENGTH_SHORT).show();
+                try {
+                    final org.telegram.messenger.PushListenerController.IPushListenerServiceProvider provider =
+                            org.telegram.messenger.ApplicationLoader.getPushProvider();
+                    EdgeConfig.setPushStatus("services: " + provider.hasServices());
+                    com.google.firebase.FirebaseApp.initializeApp(getParentActivity());
+                    com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken()
+                            .addOnCompleteListener(task -> {
+                                if (!task.isSuccessful()) {
+                                    final Exception error = task.getException();
+                                    EdgeConfig.setPushStatus("token fail: " + (error == null ? "unknown"
+                                            : error.getClass().getSimpleName() + " " + error.getMessage()));
+                                    return;
+                                }
+                                final String fresh = task.getResult();
+                                if (fresh == null || fresh.length() == 0) {
+                                    EdgeConfig.setPushStatus("token empty");
+                                    return;
+                                }
+                                EdgeConfig.setPushStatus("token " + fresh.substring(0, Math.min(16, fresh.length())) + "\u2026");
+                                org.telegram.messenger.PushListenerController.sendRegistrationToServer(
+                                        org.telegram.messenger.PushListenerController.PUSH_TYPE_FIREBASE, fresh);
+                            });
+                } catch (Throwable e) {
+                    EdgeConfig.setPushStatus("init fail: " + e.getClass().getSimpleName() + " " + e.getMessage());
+                }
+            } else {
+                EdgeConfig.setPushStatus(t("sending\u2026", "отправляем\u2026"));
+                org.telegram.messenger.UserConfig.getInstance(currentAccount).registeredForPush = false;
+                org.telegram.messenger.UserConfig.getInstance(currentAccount).saveConfig(false);
+                getMessagesController().registerForPush(org.telegram.messenger.PushListenerController.PUSH_TYPE_FIREBASE, token);
+                android.widget.Toast.makeText(getParentActivity(), t("Re-registering\u2026", "Перерегистрируем\u2026"), android.widget.Toast.LENGTH_SHORT).show();
+            }
             break;
         }
         case ID_REPORT_BUG: {

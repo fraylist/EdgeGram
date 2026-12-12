@@ -287,8 +287,16 @@ public class EdgeDeletedActivity extends UniversalFragment {
         bottomLine.addView(badge, bp);
 
         final TextView body = new TextView(ctx);
-        final String label = rowText(h);
-        body.setText(label);
+        if (h.kind == 1) {
+            // edits show the change itself: removed in red, added in green
+            final org.telegram.messenger.EdgeDiff.Result diff =
+                    org.telegram.messenger.EdgeDiff.build(h.oldText, h.text);
+            final android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder();
+            sb.append(diff.before).append("  \u2192  ").append(diff.after);
+            body.setText(sb);
+        } else {
+            body.setText(rowText(h));
+        }
         body.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
         body.setTextColor(gray);
         body.setSingleLine(true);
@@ -453,6 +461,10 @@ public class EdgeDeletedActivity extends UniversalFragment {
             if (index >= 0 && index < rows.size()) {
                 final EdgeStore.Hit h = rows.get(index);
                 if (org.telegram.messenger.DialogObject.isEncryptedDialog(h.uid)) {
+                    return;
+                }
+                if (h.kind == 1) {
+                    presentFragment(new EdgeEditHistoryActivity(h.uid, h.mid, chatName(h.uid)));
                     return;
                 }
                 presentFragment(ChatActivity.of(h.uid, h.mid));

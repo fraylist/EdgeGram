@@ -656,6 +656,32 @@ public class EdgeStore {
         return EdgeConfig.tr("no text", "без текста");
     }
 
+    /** Every saved version of one message, oldest first. */
+    public ArrayList<Hit> editsFor(long uid, int mid) {
+        final ArrayList<Hit> list = new ArrayList<>();
+        Cursor c = null;
+        try {
+            c = db().rawQuery("SELECT date, old_text, new_text FROM edits WHERE uid = " + uid + " AND mid = " + mid + " ORDER BY date ASC", null);
+            while (c.moveToNext()) {
+                final Hit h = new Hit();
+                h.kind = 1;
+                h.uid = uid;
+                h.mid = mid;
+                h.date = c.getInt(0);
+                h.oldText = c.getString(1);
+                h.text = c.getString(2);
+                list.add(h);
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        } finally {
+            if (c != null) {
+                c.close();
+            }
+        }
+        return list;
+    }
+
     /** mode: 0 both, 1 deleted only, 2 edits only. Runs off the UI thread; may read the message database. */
     public ArrayList<Hit> search(String query, int mode, int limit) {
         final String q = query == null ? "" : query.trim();
