@@ -1,15 +1,15 @@
 {
-  "versionCode": 73289,
-  "versionName": "13.2.2 r28",
-  "changelog": "• вход по официальной личности Telegram: новый вход больше не заканчивается «попробуйте позже»\n• скрытие вкладки «Все»: список чатов открывается сразу на первой папке",
+  "versionCode": 74299,
+  "versionName": "13.4.6 build29",
+  "changelog": "• новая база Telegram 13.4.6: лента «Новости», расшифровка голосовых и исправления от Telegram\n• вход с официальной личностью Telegram: новый вход больше не заканчивается «попробуйте позже»\n• скрыть вкладку «Все»: список чатов открывается сразу на первой папке\n• iOS-панель ввода: скрепка снова в своём кружке и видна",
   "force": false,
   "minVersion": 73120,
   "arm64": {
-    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r28/EdgeGram-13.2.2-r28-arm64.apk",
-    "sha256": "7e0cb6a4b1278802881673ca7dcd99b379288ee5a402bf0a05de975cb87a4c0e"
+    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.4.6-build29/EdgeGram-13.4.6-build29-arm64.apk",
+    "sha256": "5eccb4487ba199b6cc74b14cdd9893eb6de61eefec056973fd60f2f2e6df798d"
   },
   "universal": {
-    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.2.2-r28/EdgeGram-13.2.2-r28-universal.apk",
-    "sha256": "2bd4eee8166b5077e53032d65683070ee0082922cc2d09539293537c48166143"
+    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.4.6-build29/EdgeGram-13.4.6-build29-universal.apk",
+    "sha256": "c8cf56f7d06a9ca5b863daf2d877fc04542b570f48edbfe01822849b26cb772b"
   }
 }
