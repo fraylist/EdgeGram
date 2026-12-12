@@ -51,8 +51,9 @@ public class EdgeEditHistoryActivity extends BaseFragment {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setAllowOverlayTitle(true);
         actionBar.setTitle(EdgeConfig.tr("Edit history", "История правок"));
-        if (!TextUtils.isEmpty(chatTitle)) {
-            actionBar.setSubtitle(chatTitle);
+        final String title = TextUtils.isEmpty(chatTitle) ? resolveTitle() : chatTitle;
+        if (!TextUtils.isEmpty(title)) {
+            actionBar.setSubtitle(title);
         }
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
@@ -107,6 +108,27 @@ public class EdgeEditHistoryActivity extends BaseFragment {
         chip.addView(square, LayoutHelper.createLinear(8, 8));
         chip.addView(line(context, label, 11, 0xff8b97a7), LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 5, 0, 0, 0));
         return chip;
+    }
+
+    private String resolveTitle() {
+        try {
+            final org.telegram.messenger.MessagesController controller =
+                    org.telegram.messenger.MessagesController.getInstance(currentAccount);
+            if (uid > 0) {
+                final org.telegram.tgnet.TLRPC.User user = controller.getUser(uid);
+                if (user != null) {
+                    return org.telegram.messenger.ContactsController.formatName(user.first_name, user.last_name);
+                }
+            } else {
+                final org.telegram.tgnet.TLRPC.Chat chat = controller.getChat(-uid);
+                if (chat != null) {
+                    return chat.title;
+                }
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+        return null;
     }
 
     private TextView line(Context context, CharSequence text, float size, int color) {

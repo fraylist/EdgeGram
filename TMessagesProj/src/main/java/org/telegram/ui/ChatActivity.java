@@ -35108,7 +35108,7 @@ public class ChatActivity extends BaseFragment implements
         boolean preserveDim = false;
         switch (option) {
             case OPTION_MASHA_EDITS: {
-                EdgeMarks.showEdits(this, selectedObject);
+                presentFragment(new EdgeEditHistoryActivity(selectedObject.getDialogId(), selectedObject.getId(), null));
                 break;
             }
             case OPTION_MASHA_STT: {
