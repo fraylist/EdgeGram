@@ -24,12 +24,16 @@ public class EdgeChangelog {
     public static final Entry[] ENTRIES = new Entry[]{
             new Entry(74319, "13.4.6 build 31",
                     new String[]{
-                            "What's new now shows a drawn preview for every change: the year story, the edit diff and the channel tiles",
-                            "Fixed the year review: the broken \"longest message\" line is now the number of media messages"
+                            "Fixed What's new: the cards of this release are now separated from the history of older versions, before they went in one continuous list",
+                            "Fixed What's new: the version chip is no longer cut off by the header",
+                            "Fixed the year review: the \"longest message\" line always showed 0 characters, now the number of media messages is shown",
+                            "Fixed the year review preview on What's new: it shows your real message count instead of a made up number"
                     },
                     new String[]{
-                            "«Что нового» теперь с картинками: у каждой новинки своя рисованная превьюшка — сторис года, показ правок и плитки канала",
-                            "Исправлены «Итоги года»: вместо нерабочей строки «самое длинное сообщение» — число медиа-сообщений"
+                            "Исправлено «Что нового»: карточки этой версии отделены от истории прошлых версий — раньше всё шло одним сплошным списком",
+                            "Исправлено «Что нового»: номер версии больше не обрезается шапкой экрана",
+                            "Исправлены «Итоги года»: строка «самое длинное сообщение» всегда показывала 0 символов — теперь там число медиа-сообщений",
+                            "Исправлено превью «Итогов года» в «Что нового»: показывается твоё реальное число сообщений, а не выдуманное"
                     }),
             new Entry(74309, "13.4.6 build 30",
                     new String[]{
