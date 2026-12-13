@@ -25,6 +25,7 @@ public class EdgeNewsPreview extends View {
     private final RectF rect = new RectF();
     private final Path path = new Path();
     private int mode = EdgeNews.PREVIEW_SWITCHES;
+    private String yearValue;
 
     public EdgeNewsPreview(Context context) {
         super(context);
@@ -35,6 +36,12 @@ public class EdgeNewsPreview extends View {
 
     public void setMode(int value) {
         mode = value;
+        invalidate();
+    }
+
+    /** Real numbers for the year story preview: without them the card shows a made up figure. */
+    public void setYearValue(String value) {
+        yearValue = value;
         invalidate();
     }
 
@@ -65,6 +72,15 @@ public class EdgeNewsPreview extends View {
                 break;
             case EdgeNews.PREVIEW_MEDIA:
                 drawMedia(canvas, w, h);
+                break;
+            case EdgeNews.PREVIEW_YEAR:
+                drawYear(canvas, w, h);
+                break;
+            case EdgeNews.PREVIEW_EDIT_DIFF:
+                drawEditDiff(canvas, w, h);
+                break;
+            case EdgeNews.PREVIEW_COMMUNITY:
+                drawCommunity(canvas, w, h);
                 break;
         }
     }
@@ -210,5 +226,96 @@ public class EdgeNewsPreview extends View {
             canvas.drawRoundRect(rect, AndroidUtilities.dp(9), AndroidUtilities.dp(9), paint);
             paint.setShader(null);
         }
+    }
+
+    /** A story slide: progress segments on top and one big number. */
+    private void drawYear(Canvas canvas, int w, int h) {
+        final int segs = 5;
+        final float gap = AndroidUtilities.dp(3);
+        final float segW = (w - AndroidUtilities.dp(28) - gap * (segs - 1)) / segs;
+        final float top = AndroidUtilities.dp(16);
+        for (int i = 0; i < segs; i++) {
+            paint.setColor(i <= 1 ? 0xffffffff : 0x2affffff);
+            rect.set(AndroidUtilities.dp(14) + i * (segW + gap), top,
+                    AndroidUtilities.dp(14) + i * (segW + gap) + segW, top + AndroidUtilities.dp(3));
+            canvas.drawRoundRect(rect, AndroidUtilities.dp(2), AndroidUtilities.dp(2), paint);
+        }
+
+        chipPaint.setTextSize(AndroidUtilities.dp(30));
+        chipPaint.setFakeBoldText(true);
+        chipPaint.setColor(0xffffffff);
+        final String num = yearValue != null ? yearValue : "27 431";
+        final float numW = chipPaint.measureText(num);
+        canvas.drawText(num, (w - numW) / 2f, h / 2f, chipPaint);
+
+        chipPaint.setTextSize(AndroidUtilities.dp(11));
+        chipPaint.setFakeBoldText(false);
+        chipPaint.setColor(0xff9aa6b4);
+        final String label = EdgeConfig.tr("messages this year", "сообщений за год");
+        canvas.drawText(label, (w - chipPaint.measureText(label)) / 2f, h / 2f + AndroidUtilities.dp(20), chipPaint);
+
+        chipPaint.setTextSize(AndroidUtilities.dp(11));
+    }
+
+    /** Two lines: the old text with a struck-through red word, the new text with a green word. */
+    private void drawEditDiff(Canvas canvas, int w, int h) {
+        chipPaint.setFakeBoldText(false);
+        chipPaint.setTextSize(AndroidUtilities.dp(13));
+
+        final String removedWord = EdgeConfig.tr("done?", "готово?");
+        final String keptBefore = "Привет, ";
+        final String keptAfter = "Привет, ";
+        final String addedWord = EdgeConfig.tr("ready", "готово");
+
+        final float left = AndroidUtilities.dp(16);
+        final float y1 = h / 2f - AndroidUtilities.dp(9);
+        final float y2 = h / 2f + AndroidUtilities.dp(17);
+
+        chipPaint.setColor(0xffe4eaf1);
+        canvas.drawText(keptBefore, left, y1, chipPaint);
+        final float xAfterBefore = left + chipPaint.measureText(keptBefore);
+        chipPaint.setColor(0xffff6b6b);
+        canvas.drawText(removedWord, xAfterBefore, y1, chipPaint);
+        final float removedW = chipPaint.measureText(removedWord);
+        chipPaint.setColor(0xffff6b6b);
+        canvas.drawLine(xAfterBefore, y1 - AndroidUtilities.dp(4), xAfterBefore + removedW, y1 - AndroidUtilities.dp(4), chipPaint);
+
+        chipPaint.setColor(0xffe4eaf1);
+        canvas.drawText(keptAfter, left, y2, chipPaint);
+        final float xAfterAfter = left + chipPaint.measureText(keptAfter);
+        chipPaint.setColor(0xff6ee7a8);
+        canvas.drawText(addedWord, xAfterAfter, y2, chipPaint);
+
+        chipPaint.setTextSize(AndroidUtilities.dp(11));
+    }
+
+    /** Two rounded tiles: a blue channel and a green chat. */
+    private void drawCommunity(Canvas canvas, int w, int h) {
+        final float gap = AndroidUtilities.dp(9);
+        final float left = AndroidUtilities.dp(16);
+        final float tileW = (w - left * 2 - gap) / 2f;
+        final float top = AndroidUtilities.dp(18);
+        final float tileH = h - top * 2;
+
+        // blue channel tile
+        paint.setShader(new LinearGradient(left, top, left + tileW, top + tileH, 0x4d3d8bfd, 0xff1e3454, Shader.TileMode.CLAMP));
+        rect.set(left, top, left + tileW, top + tileH);
+        canvas.drawRoundRect(rect, AndroidUtilities.dp(14), AndroidUtilities.dp(14), paint);
+        paint.setShader(null);
+
+        // green chat tile
+        paint.setShader(new LinearGradient(left + tileW + gap, top, left + tileW * 2 + gap, top + tileH, 0x4d4cb05f, 0xff1a3a24, Shader.TileMode.CLAMP));
+        rect.set(left + tileW + gap, top, left + tileW * 2 + gap, top + tileH);
+        canvas.drawRoundRect(rect, AndroidUtilities.dp(14), AndroidUtilities.dp(14), paint);
+        paint.setShader(null);
+
+        chipPaint.setTextSize(AndroidUtilities.dp(12));
+        chipPaint.setFakeBoldText(true);
+        chipPaint.setColor(0xffffffff);
+        final String channel = EdgeConfig.tr("Channel", "Канал");
+        final String chat = EdgeConfig.tr("Chat", "Чат");
+        canvas.drawText(channel, left + tileW / 2f - chipPaint.measureText(channel) / 2f, top + tileH / 2f + AndroidUtilities.dp(4), chipPaint);
+        canvas.drawText(chat, left + tileW + gap + tileW / 2f - chipPaint.measureText(chat) / 2f, top + tileH / 2f + AndroidUtilities.dp(4), chipPaint);
+        chipPaint.setTextSize(AndroidUtilities.dp(11));
     }
 }

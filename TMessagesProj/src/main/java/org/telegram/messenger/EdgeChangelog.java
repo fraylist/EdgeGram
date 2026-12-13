@@ -22,6 +22,15 @@ public class EdgeChangelog {
     }
 
     public static final Entry[] ENTRIES = new Entry[]{
+            new Entry(74319, "13.4.6 build 31",
+                    new String[]{
+                            "What's new now shows a drawn preview for every change: the year story, the edit diff and the channel tiles",
+                            "Fixed the year review: the broken \"longest message\" line is now the number of media messages"
+                    },
+                    new String[]{
+                            "«Что нового» теперь с картинками: у каждой новинки своя рисованная превьюшка — сторис года, показ правок и плитки канала",
+                            "Исправлены «Итоги года»: вместо нерабочей строки «самое длинное сообщение» — число медиа-сообщений"
+                    }),
             new Entry(74309, "13.4.6 build 30",
                     new String[]{
                             "Year in review: your numbers as a story, in EdgeGram settings",

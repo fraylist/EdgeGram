@@ -25,7 +25,7 @@ public class EdgeYearReview {
         public long fileBytes;
         public int favouriteHour = -1;
         public String mostActiveDay;
-        public long longestMessage;
+        public long mediaCount;
         public String topChatTitle;
         public long topChatMessages;
 
@@ -134,9 +134,9 @@ public class EdgeYearReview {
         }
 
         try {
-            cursor = db.queryFinalized("SELECT MAX(length(message)) FROM messages_v2 WHERE date >= " + since);
+            cursor = db.queryFinalized("SELECT COUNT(*) FROM messages_v2 WHERE date >= " + since + " AND media != 0");
             if (cursor.next()) {
-                stats.longestMessage = cursor.longValue(0);
+                stats.mediaCount = cursor.longValue(0);
             }
         } catch (Throwable e) {
             FileLog.e(e);

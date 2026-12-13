@@ -10,14 +10,20 @@ public class EdgeNews {
     public static final int PREVIEW_STORAGE = 2;
     public static final int PREVIEW_MEDIA = 3;
     public static final int PREVIEW_SMALL_SWITCHES = 4;
+    public static final int PREVIEW_YEAR = 5;
+    public static final int PREVIEW_EDIT_DIFF = 6;
+    public static final int PREVIEW_COMMUNITY = 7;
 
     public static class Card {
         public final int preview;
         public final String title;
         public final String desc;
+        /** Version code the change shipped in, so older cards can be pushed into the history list. */
+        public final int since;
 
-        Card(int preview, String title, String desc) {
+        Card(int preview, int since, String title, String desc) {
             this.preview = preview;
+            this.since = since;
             this.title = title;
             this.desc = desc;
         }
@@ -25,23 +31,35 @@ public class EdgeNews {
 
     public static ArrayList<Card> cards() {
         final ArrayList<Card> list = new ArrayList<>();
-        list.add(new Card(PREVIEW_SWITCHES,
+        list.add(new Card(PREVIEW_YEAR, 74309,
+                EdgeConfig.tr("Year in review", "Итоги года"),
+                EdgeConfig.tr("Your year in numbers, as a story you swipe through. Messages, gigabytes and the person you talk to most. Counted on this phone only.",
+                        "Твой год в цифрах в формате сторис: сообщения, гигабайты и главный человек года. Считается только на телефоне.")));
+        list.add(new Card(PREVIEW_EDIT_DIFF, 74309,
+                EdgeConfig.tr("Edits show what changed", "Правки показывают изменения"),
+                EdgeConfig.tr("Removed words are struck through in red, added ones glow green. In All deleted and by long pressing a message.",
+                        "Убранное зачёркнуто красным, добавленное — зелёным. Видно в «Все удалёнки» и по долгому нажатию на сообщение.")));
+        list.add(new Card(PREVIEW_COMMUNITY, 74309,
+                EdgeConfig.tr("Channel and chat", "Канал и чат"),
+                EdgeConfig.tr("The EdgeGram channel with releases and the chat for questions and bug reports, right at the top of the FAQ.",
+                        "Канал EdgeGram с релизами и чат для вопросов и багов — в самом верху FAQ.")));
+        list.add(new Card(PREVIEW_SWITCHES, 73269,
                 EdgeConfig.tr("MagicOS switches", "Тумблеры в стиле MagicOS"),
                 EdgeConfig.tr("Bigger, with a white thumb and a soft shadow. Do not like them? The old ones are one tap away in settings.",
                         "Крупные, с белым бегунком и мягкой тенью. Не нравятся — привычные возвращаются одной настройкой.")));
-        list.add(new Card(PREVIEW_SMALL_SWITCHES,
+        list.add(new Card(PREVIEW_SMALL_SWITCHES, 73269,
                 EdgeConfig.tr("Switch style of your choice", "Стиль тумблеров на выбор"),
                 EdgeConfig.tr("MagicOS or the Telegram look, switched in Look and privacy.",
                         "MagicOS или как в Telegram — переключается в «Виде и приватности».")));
-        list.add(new Card(PREVIEW_CHIPS,
+        list.add(new Card(PREVIEW_CHIPS, 73259,
                 EdgeConfig.tr("Notes about people", "Заметки о людях"),
                 EdgeConfig.tr("Your own text and coloured tags in the profile. Only you can see them.",
                         "Свой текст и цветные теги в профиле. Видно только вам.")));
-        list.add(new Card(PREVIEW_STORAGE,
+        list.add(new Card(PREVIEW_STORAGE, 73239,
                 EdgeConfig.tr("Storage", "Хранилище"),
                 EdgeConfig.tr("What the deleted messages take, and a size limit: 5, 15, 35 GB or none.",
                         "Сколько занимают удалёнки и лимит: 5, 15, 35 ГБ или без него.")));
-        list.add(new Card(PREVIEW_MEDIA,
+        list.add(new Card(PREVIEW_MEDIA, 73239,
                 EdgeConfig.tr("Media from deleted messages", "Медиа из удалёнок"),
                 EdgeConfig.tr("Photos and files from deleted messages are kept with a preview and land in the HTML diary.",
                         "Фото и файлы из удалённых сообщений сохраняются с превью и попадают в дневник.")));

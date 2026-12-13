@@ -40,6 +40,25 @@ public class EdgeWhatsNewActivity extends BaseFragment {
         return chip;
     }
 
+    private int cardIcon(int preview) {
+        switch (preview) {
+            case EdgeNews.PREVIEW_YEAR:
+                return org.telegram.messenger.R.drawable.msg_calendar2;
+            case EdgeNews.PREVIEW_EDIT_DIFF:
+                return org.telegram.messenger.R.drawable.msg_edit;
+            case EdgeNews.PREVIEW_COMMUNITY:
+                return org.telegram.messenger.R.drawable.msg_channel;
+            case EdgeNews.PREVIEW_CHIPS:
+                return org.telegram.messenger.R.drawable.msg_folders;
+            case EdgeNews.PREVIEW_STORAGE:
+                return org.telegram.messenger.R.drawable.msg_folders_archive;
+            default:
+                return org.telegram.messenger.R.drawable.msg_settings;
+        }
+    }
+
+    private final java.util.ArrayList<EdgeNewsPreview> yearPreviews = new java.util.ArrayList<>();
+
     private LinearLayout buildCard(Context context, EdgeNews.Card card) {
         final LinearLayout box = new LinearLayout(context);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -51,6 +70,9 @@ public class EdgeWhatsNewActivity extends BaseFragment {
 
         final EdgeNewsPreview preview = new EdgeNewsPreview(context);
         preview.setMode(card.preview);
+        if (card.preview == EdgeNews.PREVIEW_YEAR) {
+            yearPreviews.add(preview);
+        }
         final boolean tall = card.preview == EdgeNews.PREVIEW_SWITCHES || card.preview == EdgeNews.PREVIEW_MEDIA;
         box.addView(preview, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, tall ? 130 : 96, 0, 0, 0, 12));
 
@@ -94,6 +116,11 @@ public class EdgeWhatsNewActivity extends BaseFragment {
         final LinearLayout list = new LinearLayout(context);
         list.setOrientation(LinearLayout.VERTICAL);
         list.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(10), AndroidUtilities.dp(14), AndroidUtilities.dp(96));
+        // the action bar is transparent and overlays the list: pad by its height without the status bar
+        scrollView.post(() -> {
+            final int pad = Math.max(AndroidUtilities.dp(8), actionBar.getHeight() - AndroidUtilities.statusBarHeight + AndroidUtilities.dp(6));
+            list.setPadding(AndroidUtilities.dp(14), pad, AndroidUtilities.dp(14), AndroidUtilities.dp(96));
+        });
         scrollView.addView(list, LayoutHelper.createScroll(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP));
         root.addView(scrollView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
@@ -119,9 +146,36 @@ public class EdgeWhatsNewActivity extends BaseFragment {
         sub.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));
         list.addView(sub, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 5, 0, 14));
 
+        // only the cards of the last couple of releases are shown big: everything older
+        // lives in the history list below, so the screen does not turn into one long wall
+        final int freshSince = (latest != null ? latest.versionCode : 0) - 20;
         final java.util.ArrayList<EdgeNews.Card> cards = EdgeNews.cards();
-        for (int i = 0; i < cards.size(); i++) {
-            list.addView(buildCard(context, cards.get(i)), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
+        final java.util.ArrayList<EdgeNews.Card> fresh = new java.util.ArrayList<>();
+        final java.util.ArrayList<EdgeNews.Card> older = new java.util.ArrayList<>();
+        for (EdgeNews.Card card : cards) {
+            (card.since >= freshSince ? fresh : older).add(card);
+        }
+
+        final TextView newHeader = new TextView(context);
+        newHeader.setText(EdgeConfig.tr("In this release", "В этой версии"));
+        newHeader.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        newHeader.setTypeface(Typeface.DEFAULT_BOLD);
+        newHeader.setTextColor(Theme.getColor(Theme.key_featuredStickers_addButton));
+        newHeader.setLetterSpacing(0.06f);
+        newHeader.setPadding(AndroidUtilities.dp(4), 0, 0, AndroidUtilities.dp(8));
+        list.addView(newHeader, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        for (int i = 0; i < fresh.size(); i++) {
+            list.addView(buildCard(context, fresh.get(i)), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
+        }
+
+        if (!yearPreviews.isEmpty()) {
+            org.telegram.messenger.EdgeYearReview.load(currentAccount, stats -> {
+                final String value = String.format(java.util.Locale.US, "%,d", stats.messagesTotal).replace(',', ' ');
+                for (EdgeNewsPreview preview : yearPreviews) {
+                    preview.setYearValue(value);
+                }
+            });
         }
 
         final TextView more = new TextView(context);
@@ -133,11 +187,11 @@ public class EdgeWhatsNewActivity extends BaseFragment {
         more.setOnClickListener(v -> presentFragment(new EdgeFaqActivity()));
         list.addView(more, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
-        // older releases stay as a compact list, so the screen still works as a full changelog
         boolean headerAdded = false;
         if (latest != null) {
             for (EdgeChangelog.Entry entry : EdgeChangelog.ENTRIES) {
-                if (entry == latest) {
+                if (entry.versionCode > freshSince) {
+                    // already shown above as a card
                     continue;
                 }
                 if (!headerAdded) {

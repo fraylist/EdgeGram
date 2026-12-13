@@ -354,12 +354,12 @@ public class EdgeYearStoryActivity extends BaseFragment {
         String day = stats == null || stats.mostActiveDay == null ? "—" : stats.mostActiveDay;
         col.addView(big(context, day, 40, 0xffffffff), LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 8, 0, 0));
 
-        final long longest = stats == null ? 0 : stats.longestMessage;
+        final long media = stats == null ? 0 : stats.mediaCount;
         final String hour = stats == null || stats.favouriteHour < 0 ? "—" : String.format("%02d:00", stats.favouriteHour);
         LinearLayout rows = new LinearLayout(context);
         rows.setOrientation(LinearLayout.VERTICAL);
         rows.addView(row(context, EdgeConfig.tr("Favourite hour", "Любимый час"), hour));
-        rows.addView(row(context, EdgeConfig.tr("Longest message", "Самое длинное сообщение"), longest + " " + EdgeConfig.tr("chars", "симв.")));
+        rows.addView(row(context, EdgeConfig.tr("Media messages", "Медиа-сообщений"), String.valueOf(media)));
         rows.addView(row(context, EdgeConfig.tr("Messages this year", "Сообщений за год"), stats == null ? "—" : String.valueOf(stats.messagesTotal)));
         col.addView(rows, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 18, 0, 0));
         return col;
