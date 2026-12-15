@@ -76,15 +76,11 @@ public class EdgeDeletedMedia {
             }
             requestDownload(account, message);
             // the download itself may take a while: let the same message be requested again later
-            Utilities.globalQueue.postRunnable(() -> {
-                try {
-                    Thread.sleep(30_000L);
-                } catch (InterruptedException ignore) {
-                }
+            AndroidUtilities.runOnUIThread(() -> {
                 synchronized (inFlight) {
                     inFlight.remove(key);
                 }
-            });
+            }, 30_000L);
         }
     }
 
