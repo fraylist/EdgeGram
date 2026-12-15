@@ -131,6 +131,11 @@ public class EdgeSettingsActivity extends UniversalFragment {
     private static final int ID_SWITCH_STYLE = 94;
     private static final int ID_HIDE_ALL_FOLDER = 95;
     private static final int ID_YEAR_REVIEW = 96;
+    private static final int ID_MEDIA_PRELOAD = 97;
+    private static final int ID_MEDIA_REDOWNLOAD = 98;
+    private static final int ID_MEDIA_KIND = 99;
+    private static final int ID_MEDIA_NETWORK = 83;
+    private static final int ID_MEDIA_LIMIT = 84;
     private static final int ID_RETENTION_FOREVER = 87;
     private static final int ID_RETENTION_30 = 88;
     private static final int ID_RETENTION_90 = 89;
@@ -304,6 +309,12 @@ public class EdgeSettingsActivity extends UniversalFragment {
                 break;
             case ID_KEEP_EDITS:
                 org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.KEEP_EDITS, v);
+                break;
+            case ID_MEDIA_PRELOAD:
+                org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.DELETED_MEDIA_PRELOAD, v);
+                break;
+            case ID_MEDIA_REDOWNLOAD:
+                org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.DELETED_MEDIA_REDOWNLOAD, v);
                 break;
             case ID_GHOST_READ:
                 org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.GHOST_READ, v);
@@ -744,6 +755,20 @@ public class EdgeSettingsActivity extends UniversalFragment {
                 t("Long-press an edited message \u2192 \"Edit history\"", "Долгое нажатие на изменённое сообщение \u2192 «История правок»"), EdgeConfig.keepEdits()));
         items.add(UItem.asShadow(null));
 
+        items.add(UItem.asHeader(t("Deleted media", "Медиа удалёнок")));
+        items.add(check(ID_MEDIA_PRELOAD, t("Download media in advance", "Скачивать медиа заранее"),
+                t("Photos and videos are downloaded right after they arrive", "Фото и видео скачиваются сразу после получения"),
+                EdgeConfig.preloadDeletedMedia()));
+        items.add(check(ID_MEDIA_REDOWNLOAD, t("Try downloading when deleted", "Докачивать при удалении"),
+                t("If the file is not here yet, try to download it at deletion", "Если файла ещё нет — пробуем скачать в момент удаления"),
+                EdgeConfig.redownloadDeletedMedia()));
+        items.add(UItem.asButton(ID_MEDIA_KIND, t("What to download", "Что скачивать"), deletedMediaKindLabel()));
+        items.add(UItem.asButton(ID_MEDIA_NETWORK, t("When to download", "Когда скачивать"),
+                EdgeConfig.deletedMediaWifiOnly() ? t("Wi-Fi only", "Только Wi-Fi") : t("Any network", "Любая сеть")));
+        items.add(UItem.asButton(ID_MEDIA_LIMIT, t("File size limit", "Лимит файла"), deletedMediaLimitLabel()));
+        items.add(UItem.asShadow(t("Works only in chats where deleted messages are kept. Auto-download uses traffic and storage.",
+                "Работает только для чатов, где сохраняются удалёнки. Автозагрузка расходует трафик и место.")));
+
         items.add(UItem.asHeader(t("Database", "База")));
         items.add(UItem.asButton(ID_ALL_DELETED, t("All deleted", "Все удалёнки"),
                 t("Browse, search, export", "Листать, искать, выгружать")));
@@ -760,6 +785,78 @@ public class EdgeSettingsActivity extends UniversalFragment {
                         "Запоминает последнее точное время, когда вы видели человека в сети, и показывает \u00ABпримерно в 21:14\u00BB, если статус скрыт"),
                 EdgeConfig.get(EdgeConfig.SAVE_LAST_SEEN, true)));
         items.add(UItem.asShadow(null));
+    }
+
+    private String deletedMediaKindLabel() {
+        switch (EdgeConfig.deletedMediaKind()) {
+            case 0:
+                return t("Photos", "Фото");
+            case 2:
+                return t("Photos, videos and files", "Фото, видео и файлы");
+            default:
+                return t("Photos and videos", "Фото и видео");
+        }
+    }
+
+    private String deletedMediaLimitLabel() {
+        final int mb = EdgeConfig.deletedMediaLimitMb();
+        if (mb <= 0) {
+            return t("No limit", "Без лимита");
+        }
+        if (mb == 1024) {
+            return t("1 GB", "1 ГБ");
+        }
+        return mb + " " + t("MB", "МБ");
+    }
+
+    private void showDeletedMediaKindDialog() {
+        final org.telegram.ui.ActionBar.AlertDialog.Builder builder =
+                new org.telegram.ui.ActionBar.AlertDialog.Builder(getParentActivity());
+        builder.setTitle(t("What to download", "Что скачивать"));
+        builder.setItems(new CharSequence[]{
+                t("Photos", "Фото"),
+                t("Photos and videos", "Фото и видео"),
+                t("Photos, videos and files", "Фото, видео и файлы")}, (dialog, which) -> {
+            EdgeConfig.setDeletedMediaKind(which);
+            refreshViews();
+        });
+        builder.setNegativeButton(t("Cancel", "Отмена"), null);
+        builder.show();
+    }
+
+    private void showDeletedMediaNetworkDialog() {
+        final org.telegram.ui.ActionBar.AlertDialog.Builder builder =
+                new org.telegram.ui.ActionBar.AlertDialog.Builder(getParentActivity());
+        builder.setTitle(t("When to download", "Когда скачивать"));
+        builder.setItems(new CharSequence[]{
+                t("Wi-Fi only", "Только Wi-Fi"),
+                t("Any network", "Любая сеть")}, (dialog, which) -> {
+            EdgeConfig.set(EdgeConfig.DELETED_MEDIA_WIFI_ONLY, which == 0);
+            refreshViews();
+        });
+        builder.setNegativeButton(t("Cancel", "Отмена"), null);
+        builder.show();
+    }
+
+    private void showDeletedMediaLimitDialog() {
+        final int[] values = {40, 200, 400, 600, 1024, 0};
+        final String[] labels = {
+                "40 " + t("MB", "МБ"),
+                "200 " + t("MB", "МБ"),
+                "400 " + t("MB", "МБ"),
+                "600 " + t("MB", "МБ"),
+                t("1 GB", "1 ГБ"),
+                t("No limit", "Без лимита")
+        };
+        final org.telegram.ui.ActionBar.AlertDialog.Builder builder =
+                new org.telegram.ui.ActionBar.AlertDialog.Builder(getParentActivity());
+        builder.setTitle(t("File size limit", "Лимит файла"));
+        builder.setItems(labels, (dialog, which) -> {
+            EdgeConfig.setDeletedMediaLimitMb(values[which]);
+            refreshViews();
+        });
+        builder.setNegativeButton(t("Cancel", "Отмена"), null);
+        builder.show();
     }
 
     /** Screen with the donut chart, the size limit and the list of chats by size. */
@@ -1762,6 +1859,21 @@ public class EdgeSettingsActivity extends UniversalFragment {
             case ID_KEEP_EDITS:
                 EdgeConfig.toggle(EdgeConfig.KEEP_EDITS, true);
                 break;
+            case ID_MEDIA_PRELOAD:
+                EdgeConfig.toggle(EdgeConfig.DELETED_MEDIA_PRELOAD, true);
+                break;
+            case ID_MEDIA_REDOWNLOAD:
+                EdgeConfig.toggle(EdgeConfig.DELETED_MEDIA_REDOWNLOAD, true);
+                break;
+            case ID_MEDIA_KIND:
+                showDeletedMediaKindDialog();
+                return;
+            case ID_MEDIA_NETWORK:
+                showDeletedMediaNetworkDialog();
+                return;
+            case ID_MEDIA_LIMIT:
+                showDeletedMediaLimitDialog();
+                return;
             case ID_GHOST_READ:
                 EdgeConfig.toggle(EdgeConfig.GHOST_READ, false);
                 break;

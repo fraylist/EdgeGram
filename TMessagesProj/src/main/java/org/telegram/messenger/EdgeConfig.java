@@ -162,6 +162,11 @@ public class EdgeConfig {
     public static final String MINI_SENDER_AVATAR = "miniSenderAvatar";
     public static final String MEDIA_PREVIEW = "mediaPreview";
     public static final String STICKER_SIZE = "stickerSize";
+    public static final String DELETED_MEDIA_PRELOAD = "deletedMediaPreload";
+    public static final String DELETED_MEDIA_REDOWNLOAD = "deletedMediaRedownload";
+    public static final String DELETED_MEDIA_KIND = "deletedMediaKind";
+    public static final String DELETED_MEDIA_WIFI_ONLY = "deletedMediaWifiOnly";
+    public static final String DELETED_MEDIA_LIMIT_MB = "deletedMediaLimitMb";
 
     public static boolean timeWithSeconds() { return get(TIME_SECONDS, false); }
     public static boolean noRounding() { return get(NO_ROUNDING, false); }
@@ -174,6 +179,38 @@ public class EdgeConfig {
 
     public static boolean miniSenderAvatar() { return get(MINI_SENDER_AVATAR, false); }
     public static boolean mediaPreview() { return get(MEDIA_PREVIEW, true); }
+    public static boolean preloadDeletedMedia() { return get(DELETED_MEDIA_PRELOAD, true); }
+    public static boolean redownloadDeletedMedia() { return get(DELETED_MEDIA_REDOWNLOAD, true); }
+    public static boolean deletedMediaWifiOnly() { return get(DELETED_MEDIA_WIFI_ONLY, true); }
+
+    /** 0 — photos, 1 — photos and videos, 2 — photos, videos and files. */
+    public static int deletedMediaKind() {
+        return Math.max(0, Math.min(2, getInt(DELETED_MEDIA_KIND, 1)));
+    }
+
+    public static void setDeletedMediaKind(int value) {
+        putInt(DELETED_MEDIA_KIND, Math.max(0, Math.min(2, value)));
+    }
+
+    /** One of 40, 200, 400, 600, 1024 MB or 0 for no limit. */
+    public static int deletedMediaLimitMb() {
+        final int value = getInt(DELETED_MEDIA_LIMIT_MB, 40);
+        if (value == 0 || value == 40 || value == 200 || value == 400 || value == 600 || value == 1024) {
+            return value;
+        }
+        return 40;
+    }
+
+    public static void setDeletedMediaLimitMb(int value) {
+        if (value == 0 || value == 40 || value == 200 || value == 400 || value == 600 || value == 1024) {
+            putInt(DELETED_MEDIA_LIMIT_MB, value);
+        }
+    }
+
+    public static long deletedMediaLimitBytes() {
+        final int mb = deletedMediaLimitMb();
+        return mb <= 0 ? Long.MAX_VALUE : mb * 1024L * 1024L;
+    }
 
     /** 0 = auto, 1 = tablet, 2 = phone. */
     public static int tabletMode() {

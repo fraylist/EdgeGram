@@ -1116,6 +1116,7 @@ public class NotificationsController extends BaseController implements Notificat
                     }
                 }
             }
+            EdgeDeletedMedia.onNewMessages(currentAccount, messageObjects);
         }
 
         if (messageObjects.isEmpty()) {

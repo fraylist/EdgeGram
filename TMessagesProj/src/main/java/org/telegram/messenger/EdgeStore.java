@@ -432,7 +432,9 @@ public class EdgeStore {
             for (int i = 0; i < pendingMedia.size(); i++) {
                 final Object[] item = pendingMedia.get(i);
                 try {
-                    copyMediaFile((Long) item[0], (Integer) item[1], (TLRPC.Message) item[2]);
+                    if (!copyMediaFile((Long) item[0], (Integer) item[1], (TLRPC.Message) item[2])) {
+                        EdgeDeletedMedia.onDeleted(account, (Long) item[0], (Integer) item[1], (TLRPC.Message) item[2]);
+                    }
                 } catch (Throwable e) {
                     FileLog.e(e);
                 }
@@ -447,9 +449,6 @@ public class EdgeStore {
             FileLog.e(e);
         }
     }
-
-    /** Biggest media file we copy on deletion. */
-    private static final long MAX_MEDIA_BYTES = 40L * 1024 * 1024;
 
     private File mediaDir() {
         File dir = new File(ApplicationLoader.getFilesDirFixed(), "edgegram_media");
@@ -472,7 +471,7 @@ public class EdgeStore {
     }
 
     /** Copies the file of a deleted message into our own storage before Telegram drops it from the cache. */
-    private void copyMediaFile(long uid, int mid, TLRPC.Message message) {
+    private boolean copyMediaFile(long uid, int mid, TLRPC.Message message) {
         final int type;
         final org.telegram.tgnet.TLObject object;
         if (message.media instanceof TLRPC.TL_messageMediaPhoto && message.media.photo != null) {
@@ -482,20 +481,20 @@ public class EdgeStore {
             object = message.media.document;
             type = MessageObject.isVideoDocument(message.media.document) ? 2 : 3;
         } else {
-            return;
+            return false;
         }
         final File source;
         try {
             source = FileLoader.getInstance(account).getPathToMessage(message);
         } catch (Throwable e) {
-            return;
+            return false;
         }
         if (source == null || !source.isFile()) {
-            return;
+            return false;
         }
         final long size = source.length();
-        if (size <= 0 || size > MAX_MEDIA_BYTES) {
-            return;
+        if (size <= 0 || size > EdgeConfig.deletedMediaLimitBytes()) {
+            return false;
         }
         String ext = "";
         final String name = source.getName();
@@ -513,7 +512,7 @@ public class EdgeStore {
             }
         } catch (Throwable e) {
             FileLog.e(e);
-            return;
+            return false;
         }
         final ContentValues cv = new ContentValues();
         cv.put("uid", uid);
@@ -523,6 +522,17 @@ public class EdgeStore {
         cv.put("size", target.length());
         try {
             db().insertWithOnConflict("media", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
+        } catch (Throwable e) {
+            FileLog.e(e);
+            return false;
+        }
+        return true;
+    }
+
+    /** Copies the cached media of a message that was already deleted (called after a late download). */
+    public void saveDeletedMedia(long uid, int mid, TLRPC.Message message) {
+        try {
+            copyMediaFile(uid, mid, message);
         } catch (Throwable e) {
             FileLog.e(e);
         }
