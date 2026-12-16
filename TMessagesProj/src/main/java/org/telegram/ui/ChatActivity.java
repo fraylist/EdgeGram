@@ -43326,6 +43326,18 @@ public class ChatActivity extends BaseFragment implements
         @Override
         public void didPressImage(ChatMessageCell cell, float x, float y, boolean fullPreview) {
             MessageObject message = cell.getMessageObject();
+            if (message != null && message.messageOwner != null && message.messageOwner.media != null
+                    && EdgeMarks.isDeleted(currentAccount, message)
+                    && org.telegram.messenger.EdgeStore.getInstance(currentAccount)
+                            .mediaFileForMessage(message.getDialogId(), message.getId()) == null
+                    && (message.isVideo() || message.isGif() || message.isRoundVideo()
+                            || message.type == MessageObject.TYPE_PHOTO || message.getDocument() != null)) {
+                // the preview is cached, but the full file did not arrive before the message was deleted
+                BulletinFactory.of(ChatActivity.this).createErrorBulletin(EdgeConfig.tr(
+                        "The media was not saved before the message was deleted",
+                        "Медиа не успело сохраниться до удаления сообщения"), themeDelegate).show();
+                return;
+            }
             if (message.type == MessageObject.TYPE_STORY) {
                 if (message.messageOwner.media.storyItem != null && !(message.messageOwner.media.storyItem instanceof TL_stories.TL_storyItemDeleted)) {
                     TL_stories.StoryItem storyItem = message.messageOwner.media.storyItem;
