@@ -22,6 +22,17 @@ public class EdgeChangelog {
     }
 
     public static final Entry[] ENTRIES = new Entry[]{
+            new Entry(74329, "13.4.6 build 32",
+                    new String[]{
+                            "Deleted media: photos, videos and files are downloaded in advance (Wi-Fi by default) and saved even if the message is deleted",
+                            "Spy mode: choose what to download, Wi-Fi or any network, and the file size limit — 40, 200, 400, 600 MB, 1 GB or no limit",
+                            "Fixed deleted video notes and photos: opening them no longer loops with \"Message doesn't exist\", the saved copy is used instead"
+                    },
+                    new String[]{
+                            "Медиа удалёнок: фото, видео и файлы скачиваются заранее (по умолчанию по Wi-Fi) и сохраняются, даже если сообщение удалили",
+                            "В «Режиме шпиона»: что скачивать, Wi-Fi или любая сеть, и лимит файла — 40, 200, 400, 600 МБ, 1 ГБ или без лимита",
+                            "Исправлены удалённые кружки и фото: при открытии больше нет цикла «Сообщение не найдено» — используется сохранённая копия"
+                    }),
             new Entry(74319, "13.4.6 build 31",
                     new String[]{
                             "Fixed What's new: the cards of this release are now separated from the history of older versions, before they went in one continuous list",
