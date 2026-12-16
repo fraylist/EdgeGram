@@ -23700,6 +23700,8 @@ public class ChatActivity extends BaseFragment implements
                 for (int mid : mids) {
                     MessageObject msg = messagesDict[0].get(mid);
                     if (msg != null) {
+                        // the file was just copied into our deleted-media folder: let the cell use it
+                        msg.checkMediaExistance();
                         msg.forceUpdate = true;
                         chatAdapter.updateRowWithMessageObject(msg, false, false);
                     }

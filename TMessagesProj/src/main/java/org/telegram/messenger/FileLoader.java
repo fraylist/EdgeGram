@@ -1285,6 +1285,20 @@ public class FileLoader extends BaseController {
         if (message == null) {
             return new File("");
         }
+        // a kept deleted message has its media in our own folder: use it instead of asking the server again
+        if (EdgeConfig.keepDeleted() && message.media != null && message.id != 0) {
+            try {
+                final long dialogId = message.dialog_id != 0 ? message.dialog_id : MessageObject.getDialogId(message);
+                final EdgeStore store = EdgeStore.getInstance(currentAccount);
+                if (store.isDeleted(dialogId, message.id)) {
+                    final File saved = store.mediaFileForMessage(dialogId, message.id);
+                    if (saved != null) {
+                        return saved;
+                    }
+                }
+            } catch (Throwable ignore) {
+            }
+        }
         if (message instanceof TLRPC.TL_messageService) {
             if (message.action.photo != null) {
                 ArrayList<TLRPC.PhotoSize> sizes = message.action.photo.sizes;

@@ -470,6 +470,26 @@ public class EdgeStore {
         return file.exists() ? file : null;
     }
 
+    /** Saved media of a deleted message, or null when it was not kept. */
+    public synchronized File mediaFileForMessage(long dialogId, int mid) {
+        ensureLoaded();
+        Cursor c = null;
+        try {
+            c = db().rawQuery("SELECT path FROM media WHERE uid = ? AND mid = ? LIMIT 1",
+                    new String[]{String.valueOf(dialogId), String.valueOf(mid)});
+            if (c.moveToFirst()) {
+                return mediaFile(c.getString(0));
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        } finally {
+            if (c != null) {
+                c.close();
+            }
+        }
+        return null;
+    }
+
     /** Copies the file of a deleted message into our own storage before Telegram drops it from the cache. */
     private boolean copyMediaFile(long uid, int mid, TLRPC.Message message) {
         final int type;
@@ -491,6 +511,12 @@ public class EdgeStore {
         }
         if (source == null || !source.isFile()) {
             return false;
+        }
+        try {
+            if (source.getCanonicalPath().startsWith(mediaDir().getCanonicalPath())) {
+                return true;
+            }
+        } catch (Throwable ignore) {
         }
         final long size = source.length();
         if (size <= 0 || size > EdgeConfig.deletedMediaLimitBytes()) {
