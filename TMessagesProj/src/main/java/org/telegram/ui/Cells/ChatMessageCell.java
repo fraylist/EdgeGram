@@ -11234,6 +11234,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 ||
                 TranscribeButton.useLocal(currentMessageObject) // [DICTATION]
                 ||
+                TranscribeButton.isEdgeButtonAvailable(currentMessageObject) // EdgeGram: own transcription key, no Premium needed
+                ||
                 MessagesController.getInstance(currentAccount).transcribeAudioTrialWeeklyNumber > 0 &&
                 currentMessageObject.getDuration() <= MessagesController.getInstance(currentAccount).config.transcribeAudioTrialDurationMax.get() && (
                     currentMessageObject.messageOwner != null && (

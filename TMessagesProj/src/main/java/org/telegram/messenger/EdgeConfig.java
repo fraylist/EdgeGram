@@ -306,6 +306,90 @@ public class EdgeConfig {
     public static void allowReadNow() {
         allowReadUntil = System.currentTimeMillis() + 2500;
     }
+
+    /** Chats with the per-chat ghost: no read receipts and no typing are sent there. Stored per account. */
+    private static String ghostChatsKey(int account) {
+        return "ghostChats_" + account;
+    }
+
+    private static boolean isInChatList(String key, long dialogId) {
+        try {
+            final String list = getString(key, "");
+            if (list == null || list.isEmpty()) {
+                return false;
+            }
+            final String needle = String.valueOf(dialogId);
+            final String[] parts = list.split(",");
+            for (int i = 0; i < parts.length; i++) {
+                if (needle.equals(parts[i])) {
+                    return true;
+                }
+            }
+        } catch (Throwable ignore) {
+        }
+        return false;
+    }
+
+    private static void setInChatList(String key, long dialogId, boolean value) {
+        try {
+            final String list = getString(key, "");
+            final java.util.LinkedHashSet<String> ids = new java.util.LinkedHashSet<>();
+            if (list != null && !list.isEmpty()) {
+                final String[] parts = list.split(",");
+                for (int i = 0; i < parts.length; i++) {
+                    if (!parts[i].isEmpty()) {
+                        ids.add(parts[i]);
+                    }
+                }
+            }
+            final String id = String.valueOf(dialogId);
+            if (value) {
+                ids.add(id);
+            } else {
+                ids.remove(id);
+            }
+            final StringBuilder sb = new StringBuilder();
+            for (String v : ids) {
+                if (sb.length() > 0) {
+                    sb.append(',');
+                }
+                sb.append(v);
+            }
+            putString(key, sb.toString());
+        } catch (Throwable ignore) {
+        }
+    }
+
+    private static int countChatList(String key) {
+        try {
+            final String list = getString(key, "");
+            if (list == null || list.isEmpty()) {
+                return 0;
+            }
+            int count = 0;
+            final String[] parts = list.split(",");
+            for (int i = 0; i < parts.length; i++) {
+                if (!parts[i].isEmpty()) {
+                    count++;
+                }
+            }
+            return count;
+        } catch (Throwable ignore) {
+            return 0;
+        }
+    }
+
+    public static boolean isGhostChat(int account, long dialogId) {
+        return isInChatList(ghostChatsKey(account), dialogId);
+    }
+
+    public static void setGhostChat(int account, long dialogId, boolean value) {
+        setInChatList(ghostChatsKey(account), dialogId, value);
+    }
+
+    public static int countGhostChats(int account) {
+        return countChatList(ghostChatsKey(account));
+    }
     public static final String KEEP_TTL = "keepTtl";
     public static final String HIDE_PHONE = "hidePhone";
     public static final String HIDE_STORIES = "hideStories";
@@ -483,6 +567,13 @@ public class EdgeConfig {
     public static String getSttKey() { return getString("sttKey", ""); }
     public static String getSttUrl() { return getString("sttUrl", "https://api.groq.com/openai/v1/audio/transcriptions"); }
     public static String getSttModel() { return getString("sttModel", "whisper-large-v3-turbo"); }
+
+    /** Official-style transcribe button on voice messages for accounts without Premium. Off by default. */
+    public static final String STT_BUTTON = "sttButton";
+
+    public static boolean isSttButtonEnabled() {
+        return get(STT_BUTTON, false);
+    }
 
     public static final String MARK_TEXT = "markText";
     public static final String MARK_COLOR = "markColor";
@@ -722,10 +813,47 @@ public class EdgeConfig {
         System.exit(0);
     }
 
-    /** Ghost mode: returns true when the request must not be sent. */
-    public static boolean shouldDropRequest(TLObject object) {
+    /** The dialog a read request belongs to, 0 when it cannot be told. */
+    private static long readRequestDialogId(TLObject object) {
         try {
-            if (object instanceof TLRPC.TL_messages_readHistory || object instanceof TLRPC.TL_channels_readHistory) {
+            if (object instanceof TLRPC.TL_messages_readHistory) {
+                final TLRPC.InputPeer peer = ((TLRPC.TL_messages_readHistory) object).peer;
+                return peer == null ? 0 : DialogObject.getPeerDialogId(peer);
+            }
+            if (object instanceof TLRPC.TL_channels_readHistory) {
+                final TLRPC.InputChannel channel = ((TLRPC.TL_channels_readHistory) object).channel;
+                return channel == null ? 0 : -channel.channel_id;
+            }
+            if (object instanceof TLRPC.TL_messages_readDiscussion) {
+                // comments of a channel post: the peer is the channel the thread belongs to
+                final TLRPC.InputPeer peer = ((TLRPC.TL_messages_readDiscussion) object).peer;
+                return peer == null ? 0 : DialogObject.getPeerDialogId(peer);
+            }
+            if (object instanceof TLRPC.TL_messages_readSavedHistory) {
+                // chats of a community: the parent peer is the community dialog
+                final TLRPC.InputPeer parent = ((TLRPC.TL_messages_readSavedHistory) object).parent_peer;
+                return parent == null ? 0 : DialogObject.getPeerDialogId(parent);
+            }
+        } catch (Throwable ignore) {
+        }
+        return 0;
+    }
+
+    /** Ghost mode: returns true when the request must not be sent. */
+    public static boolean shouldDropRequest(int account, TLObject object) {
+        try {
+            final boolean historyRead = object instanceof TLRPC.TL_messages_readHistory || object instanceof TLRPC.TL_channels_readHistory;
+            final boolean otherRead = object instanceof TLRPC.TL_messages_readDiscussion || object instanceof TLRPC.TL_messages_readSavedHistory;
+            if (historyRead || otherRead) {
+                final long dialogId = readRequestDialogId(object);
+                if (account >= 0 && dialogId != 0 && isGhostChat(account, dialogId)) {
+                    // per-chat ghost: the read receipt never goes out for this chat, even after replying
+                    return true;
+                }
+                if (otherRead) {
+                    // comments and community chats stay outside the global ghost mode, as before
+                    return false;
+                }
                 if (ghostRead() && ghostOnAction() && System.currentTimeMillis() < allowReadUntil) {
                     return false;
                 }
@@ -752,6 +880,11 @@ public class EdgeConfig {
                 }
             }
             if (object instanceof TLRPC.TL_messages_setTyping) {
+                final TLRPC.InputPeer peer = ((TLRPC.TL_messages_setTyping) object).peer;
+                final long dialogId = peer == null ? 0 : DialogObject.getPeerDialogId(peer);
+                if (account >= 0 && dialogId != 0 && isGhostChat(account, dialogId)) {
+                    return true;
+                }
                 return ghostTyping();
             }
             if (object instanceof TL_account.updateStatus && ghostOffline()) {

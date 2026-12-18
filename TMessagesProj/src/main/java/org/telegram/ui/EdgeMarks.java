@@ -292,7 +292,8 @@ public class EdgeMarks {
         fragment.showDialog(builder.create());
     }
 
-    private static final HashMap<String, String> sttCache = new HashMap<>();
+    // the API call runs on a background thread, the menu and the bubble button read it on the UI thread
+    private static final java.util.concurrent.ConcurrentHashMap<String, String> sttCache = new java.util.concurrent.ConcurrentHashMap<>();
 
     private static void showTextDialog(BaseFragment fragment, String title, String text) {
         final Context context = fragment.getParentActivity();
@@ -318,29 +319,39 @@ public class EdgeMarks {
         fragment.showDialog(b.create());
     }
 
-    /** Voice message to text through an OpenAI-compatible speech-to-text endpoint (Groq has a free tier). */
-    public static void transcribe(BaseFragment fragment, MessageObject message) {
-        if (fragment == null || fragment.getParentActivity() == null || message == null) {
+    /** Receives the result of a voice transcription on the UI thread. */
+    public interface TranscriptCallback {
+        void onText(String text);
+
+        void onError(String error);
+    }
+
+    private static String transcriptDialogText(String text) {
+        return text == null || text.isEmpty() ? EdgeConfig.tr("(no speech recognized)", "(речь не распознана)") : text;
+    }
+
+    /**
+     * Voice message to text through an OpenAI-compatible speech-to-text endpoint (Groq has a free tier).
+     * The callbacks are always invoked on the UI thread. The raw recognition result may be empty.
+     */
+    public static void transcribeAsync(MessageObject message, TranscriptCallback callback) {
+        if (message == null || message.messageOwner == null || callback == null) {
             return;
         }
-        final Context context = fragment.getParentActivity();
         final String key = EdgeConfig.getSttKey();
         if (key.isEmpty()) {
-            showSttKeyDialog(fragment);
+            callback.onError(EdgeConfig.tr("Voice transcription is not set up", "Расшифровка голосовых не настроена"));
             return;
         }
         final String cacheKey = message.getDialogId() + ":" + message.getId();
         final String cached = sttCache.get(cacheKey);
         if (cached != null) {
-            showTextDialog(fragment, EdgeConfig.tr("Transcript", "Расшифровка"), cached);
+            callback.onText(cached);
             return;
         }
-        final android.widget.Toast wait = android.widget.Toast.makeText(context, EdgeConfig.tr("Transcribing\u2026", "Расшифровываю\u2026"), android.widget.Toast.LENGTH_LONG);
-        wait.show();
-        final int account = fragment.getCurrentAccount();
+        final int account = message.currentAccount;
         final org.telegram.tgnet.TLRPC.Document doc = message.getDocument();
         new Thread(() -> {
-            String result;
             try {
                 File file = org.telegram.messenger.FileLoader.getInstance(account).getPathToMessage(message.messageOwner);
                 if (message.messageOwner.attachPath != null && new File(message.messageOwner.attachPath).exists()) {
@@ -355,24 +366,60 @@ public class EdgeMarks {
                 if (!file.exists()) {
                     throw new Exception(EdgeConfig.tr("Could not download the voice message", "Не удалось скачать голосовое"));
                 }
-                result = sendStt(file, key);
+                final String result = sendStt(file, key);
+                sttCache.put(cacheKey, result);
+                AndroidUtilities.runOnUIThread(() -> callback.onText(result));
             } catch (Throwable e) {
-                result = null;
                 final String err = e.getMessage() == null ? e.toString() : e.getMessage();
-                AndroidUtilities.runOnUIThread(() -> {
-                    wait.cancel();
-                    showTextDialog(fragment, EdgeConfig.tr("Transcription failed", "Не удалось расшифровать"), err);
-                });
-            }
-            if (result != null) {
-                final String text = result.isEmpty() ? EdgeConfig.tr("(no speech recognized)", "(речь не распознана)") : result;
-                sttCache.put(cacheKey, text);
-                AndroidUtilities.runOnUIThread(() -> {
-                    wait.cancel();
-                    showTextDialog(fragment, EdgeConfig.tr("Transcript", "Расшифровка"), text);
-                });
+                AndroidUtilities.runOnUIThread(() -> callback.onError(err));
             }
         }, "edge-stt").start();
+    }
+
+    /** Shows a transcription error in the usual dialog. */
+    public static void showTranscribeError(BaseFragment fragment, String error) {
+        if (fragment == null || fragment.getParentActivity() == null) {
+            return;
+        }
+        showTextDialog(fragment, EdgeConfig.tr("Transcription failed", "Не удалось расшифровать"), error == null ? "" : error);
+    }
+
+    /** Voice message to text through an OpenAI-compatible speech-to-text endpoint (Groq has a free tier). */
+    public static void transcribe(BaseFragment fragment, MessageObject message) {
+        if (fragment == null || fragment.getParentActivity() == null || message == null) {
+            return;
+        }
+        final Context context = fragment.getParentActivity();
+        final String key = EdgeConfig.getSttKey();
+        if (key.isEmpty()) {
+            showSttKeyDialog(fragment);
+            return;
+        }
+        final String cacheKey = message.getDialogId() + ":" + message.getId();
+        final String cached = sttCache.get(cacheKey);
+        if (cached != null) {
+            showTextDialog(fragment, EdgeConfig.tr("Transcript", "Расшифровка"), transcriptDialogText(cached));
+            return;
+        }
+        final android.widget.Toast wait = android.widget.Toast.makeText(context, EdgeConfig.tr("Transcribing\u2026", "Расшифровываю\u2026"), android.widget.Toast.LENGTH_LONG);
+        wait.show();
+        transcribeAsync(message, new TranscriptCallback() {
+            @Override
+            public void onText(String text) {
+                wait.cancel();
+                if (fragment.getParentActivity() != null) {
+                    showTextDialog(fragment, EdgeConfig.tr("Transcript", "Расшифровка"), transcriptDialogText(text));
+                }
+            }
+
+            @Override
+            public void onError(String error) {
+                wait.cancel();
+                if (fragment.getParentActivity() != null) {
+                    showTextDialog(fragment, EdgeConfig.tr("Transcription failed", "Не удалось расшифровать"), error == null ? "" : error);
+                }
+            }
+        });
     }
 
     private static String sendStt(File file, String key) throws Exception {

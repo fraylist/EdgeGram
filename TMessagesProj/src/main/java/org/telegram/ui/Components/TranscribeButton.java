@@ -30,6 +30,7 @@ import androidx.interpolator.view.animation.FastOutSlowInInterpolator;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.ChatObject;
+import org.telegram.messenger.EdgeConfig;
 import org.telegram.messenger.DialogObject;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.MessageObject;
@@ -205,6 +206,12 @@ public class TranscribeButton {
         if (parent == null) {
             return;
         }
+        final MessageObject edgeMessage = parent.getMessageObject();
+        if (isEdgeTranscribe(edgeMessage)) {
+            // EdgeGram: accounts without Premium transcribe with their own key instead of the Telegram server
+            edgeTap(edgeMessage);
+            return;
+        }
         clickedToOpen = false;
         boolean processClick, toOpen = !shouldBeOpen;
         if (!shouldBeOpen) {
@@ -242,6 +249,106 @@ public class TranscribeButton {
                 transcribePressed(parent.getMessageObject(), toOpen, parent.getDelegate());
             }
         }
+    }
+
+    /**
+     * EdgeGram's own transcription for accounts without Premium: the official-style button runs the
+     * Groq / OpenAI-compatible endpoint from the EdgeGram settings and shows the text in the bubble.
+     */
+    private void edgeTap(MessageObject message) {
+        clickedToOpen = false;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP && selectorDrawable instanceof RippleDrawable) {
+            selectorDrawable.setState(StateSet.NOTHING);
+            parent.invalidate();
+        }
+        pressed = false;
+        if (message == null || message.messageOwner == null || loading || isTranscribing(message)) {
+            return;
+        }
+        final int account = message.currentAccount;
+        final TLRPC.Message owner = message.messageOwner;
+        if (message.isVoiceTranscriptionOpen()) {
+            owner.voiceTranscriptionOpen = false;
+            MessagesStorage.getInstance(account).updateMessageVoiceTranscriptionOpen(message.getDialogId(), message.getId(), owner);
+            setOpen(false, true);
+            setLoading(false, true);
+            NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.voiceTranscriptionUpdate, message, null, null, (Boolean) false, null);
+            return;
+        }
+        if (owner.voiceTranscription != null && owner.voiceTranscriptionFinal) {
+            TranscribeButton.openVideoTranscription(message);
+            clickedToOpen = true;
+            owner.voiceTranscriptionOpen = true;
+            MessagesStorage.getInstance(account).updateMessageVoiceTranscriptionOpen(message.getDialogId(), message.getId(), owner);
+            setOpen(true, true);
+            setLoading(false, true);
+            NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.voiceTranscriptionUpdate, message, null, null, (Boolean) true, (Boolean) true);
+            return;
+        }
+        final org.telegram.ui.ActionBar.BaseFragment fragment = org.telegram.ui.LaunchActivity.getSafeLastFragment();
+        if (EdgeConfig.getSttKey().isEmpty()) {
+            if (fragment != null) {
+                org.telegram.ui.EdgeMarks.showSttKeyDialog(fragment);
+            }
+            return;
+        }
+        if (!message.isSent()) {
+            return;
+        }
+        final Integer key = reqInfoHash(message);
+        if (edgeOperations == null) {
+            edgeOperations = new HashMap<>();
+        }
+        edgeOperations.put(key, message);
+        setLoading(true, true);
+        org.telegram.ui.EdgeMarks.transcribeAsync(message, new org.telegram.ui.EdgeMarks.TranscriptCallback() {
+            @Override
+            public void onText(String text) {
+                if (edgeOperations != null) {
+                    edgeOperations.remove(key);
+                }
+                // the cell may have been recycled to another message meanwhile: its button belongs to
+                // that other chat message now, so the states are set only when it still shows ours
+                final boolean showing = parent != null && parent.getMessageObject() == message;
+                if (message.messageOwner == null) {
+                    if (showing) {
+                        setLoading(false, true);
+                    }
+                    return;
+                }
+                final String result = text == null ? "" : text;
+                owner.voiceTranscription = result;
+                owner.voiceTranscriptionFinal = true;
+                owner.voiceTranscriptionLocal = false;
+                owner.voiceTranscriptionWords = null;
+                owner.voiceTranscriptionId = 0;
+                owner.voiceTranscriptionOpen = true;
+                TranscribeButton.openVideoTranscription(message);
+                MessagesStorage.getInstance(account).updateMessageVoiceTranscription(message.getDialogId(), message.getId(), result, owner);
+                if (showing) {
+                    clickedToOpen = true;
+                    setLoading(false, true);
+                    setOpen(true, true);
+                }
+                NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.voiceTranscriptionUpdate, message, null, null, (Boolean) true, (Boolean) true);
+            }
+
+            @Override
+            public void onError(String error) {
+                if (edgeOperations != null) {
+                    edgeOperations.remove(key);
+                }
+                if (parent != null && parent.getMessageObject() == message) {
+                    setLoading(false, true);
+                }
+                // let the chat rebind the cell: a recycled one must stop showing the loading state too
+                NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.voiceTranscriptionUpdate, message);
+                final org.telegram.ui.ActionBar.BaseFragment current = org.telegram.ui.LaunchActivity.getSafeLastFragment();
+                if (current != null) {
+                    org.telegram.ui.EdgeMarks.showTranscribeError(current, error);
+                }
+            }
+        });
     }
 
     public void drawGradientBackground(Canvas canvas, Rect bounds, float alpha) {
@@ -642,6 +749,8 @@ public class TranscribeButton {
 
     private static HashMap<Long, MessageObject> transcribeOperationsById;
     private static HashMap<Integer, MessageObject> transcribeOperationsByDialogPosition;
+    // EdgeGram: voice messages being transcribed through the user's own key right now
+    private static HashMap<Integer, MessageObject> edgeOperations;
     private static ArrayList<Integer> videoTranscriptionsOpen;
 
     public static void openVideoTranscription(MessageObject messageObject) {
@@ -655,7 +764,8 @@ public class TranscribeButton {
     }
 
     public static boolean isVideoTranscriptionOpen(MessageObject messageObject) {
-        return videoTranscriptionsOpen != null && (!messageObject.isRoundVideo() || videoTranscriptionsOpen.contains(reqInfoHash(messageObject)));
+        // a voice message's transcript state lives in messageOwner; only round videos need this live list
+        return messageObject != null && (!messageObject.isRoundVideo() || videoTranscriptionsOpen != null && videoTranscriptionsOpen.contains(reqInfoHash(messageObject)));
     }
 
     public static void resetVideoTranscriptionsOpen() {
@@ -667,8 +777,27 @@ public class TranscribeButton {
     public static boolean isTranscribing(MessageObject messageObject) {
         return (
             (transcribeOperationsByDialogPosition != null && (transcribeOperationsByDialogPosition.containsValue(messageObject) || transcribeOperationsByDialogPosition.containsKey((Integer) reqInfoHash(messageObject)))) ||
-            (transcribeOperationsById != null && messageObject != null && messageObject.messageOwner != null && transcribeOperationsById.containsKey(messageObject.messageOwner.voiceTranscriptionId))
+            (transcribeOperationsById != null && messageObject != null && messageObject.messageOwner != null && transcribeOperationsById.containsKey(messageObject.messageOwner.voiceTranscriptionId)) ||
+            (edgeOperations != null && messageObject != null && edgeOperations.containsKey(reqInfoHash(messageObject)))
         );
+    }
+
+    /** True when the account itself has Premium; the EdgeGram \u00ABlocal Premium\u00BB switch does not count. */
+    public static boolean isRealPremium(int account) {
+        final TLRPC.User user = UserConfig.getInstance(account).getCurrentUser();
+        return user != null && user.premium;
+    }
+
+    /** EdgeGram draws the official-style transcribe button on voice messages for accounts without Premium. */
+    public static boolean isEdgeButtonAvailable(MessageObject messageObject) {
+        return messageObject != null && messageObject.messageOwner != null && messageObject.isVoice()
+            && EdgeConfig.isSttButtonEnabled()
+            && !isRealPremium(messageObject.currentAccount);
+    }
+
+    /** A tap transcribes through EdgeGram's key: no real Premium and no official trial / on-device transcription. */
+    public static boolean isEdgeTranscribe(MessageObject messageObject) {
+        return isEdgeButtonAvailable(messageObject) && !canTranscribeTrial(messageObject) && !useLocal(messageObject);
     }
 
     private static void transcribePressed(MessageObject messageObject, boolean open, ChatMessageCell.ChatMessageCellDelegate delegate) {
@@ -1215,6 +1344,9 @@ public class TranscribeButton {
             return false;
         }
         if (isFreeTranscribeInChat(messageObject) || useLocal(messageObject)) {
+            return false;
+        }
+        if (isEdgeButtonAvailable(messageObject)) {
             return false;
         }
         if (!TextUtils.isEmpty(messageObject.messageOwner.voiceTranscription)) {

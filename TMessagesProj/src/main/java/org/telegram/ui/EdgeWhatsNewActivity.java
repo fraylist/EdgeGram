@@ -68,13 +68,15 @@ public class EdgeWhatsNewActivity extends BaseFragment {
         bg.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
         box.setBackground(bg);
 
-        final EdgeNewsPreview preview = new EdgeNewsPreview(context);
-        preview.setMode(card.preview);
-        if (card.preview == EdgeNews.PREVIEW_YEAR) {
-            yearPreviews.add(preview);
+        if (card.preview != EdgeNews.PREVIEW_NONE) {
+            final EdgeNewsPreview preview = new EdgeNewsPreview(context);
+            preview.setMode(card.preview);
+            if (card.preview == EdgeNews.PREVIEW_YEAR) {
+                yearPreviews.add(preview);
+            }
+            final boolean tall = card.preview == EdgeNews.PREVIEW_SWITCHES || card.preview == EdgeNews.PREVIEW_MEDIA;
+            box.addView(preview, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, tall ? 130 : 96, 0, 0, 0, 12));
         }
-        final boolean tall = card.preview == EdgeNews.PREVIEW_SWITCHES || card.preview == EdgeNews.PREVIEW_MEDIA;
-        box.addView(preview, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, tall ? 130 : 96, 0, 0, 0, 12));
 
         final TextView title = new TextView(context);
         title.setText(card.title);

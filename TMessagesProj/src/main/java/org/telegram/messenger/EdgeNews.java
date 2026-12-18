@@ -13,6 +13,8 @@ public class EdgeNews {
     public static final int PREVIEW_YEAR = 5;
     public static final int PREVIEW_EDIT_DIFF = 6;
     public static final int PREVIEW_COMMUNITY = 7;
+    /** No drawing above the text: a text-only card. */
+    public static final int PREVIEW_NONE = -1;
 
     public static class Card {
         public final int preview;
@@ -31,6 +33,18 @@ public class EdgeNews {
 
     public static ArrayList<Card> cards() {
         final ArrayList<Card> list = new ArrayList<>();
+        list.add(new Card(PREVIEW_NONE, 74339,
+                EdgeConfig.tr("Transcription button on voice", "Кнопка расшифровки у голосовых"),
+                EdgeConfig.tr("Accounts without Premium get the \u00AB\u2192A\u00BB button on voice messages: tap it and the transcript opens right in the bubble. EdgeGram \u2192 Tools \u2192 Transcription button on voice.",
+                        "У аккаунтов без Premium на голосовых появляется кнопка «→A»: тап — и расшифровка открывается прямо в пузыре. EdgeGram → Инструменты → Кнопка расшифровки у голосовых.")));
+        list.add(new Card(PREVIEW_NONE, 74339,
+                EdgeConfig.tr("Ghost per chat", "Призрак по чатам"),
+                EdgeConfig.tr("In the selected chats your read receipts and typing status are never sent. Choose them in Ghost mode \u2192 Ghost in selected chats.",
+                        "В выбранных чатах не уходят отметки о прочтении и статус «печатает». Выбор чатов — Режим призрака → Призрак в выбранных чатах.")));
+        list.add(new Card(PREVIEW_NONE, 74339,
+                EdgeConfig.tr("Channel and chat in FAQ", "Канал и чат в FAQ"),
+                EdgeConfig.tr("The Channel and Chat tiles at the top of the FAQ open the channel and the chat inside the app again.",
+                        "Плитки «Канал» и «Чат» вверху FAQ снова открывают канал и чат внутри приложения.")));
         list.add(new Card(PREVIEW_YEAR, 74309,
                 EdgeConfig.tr("Year in review", "Итоги года"),
                 EdgeConfig.tr("Your year in numbers, as a story you swipe through. Messages, gigabytes and the person you talk to most. Counted on this phone only.",

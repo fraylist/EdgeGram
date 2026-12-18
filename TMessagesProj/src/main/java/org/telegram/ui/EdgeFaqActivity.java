@@ -38,6 +38,10 @@ public class EdgeFaqActivity extends UniversalFragment {
     private static final int TYPE_SECTION = 0;
     private static final int TYPE_Q = 1;
 
+    private static final int ID_COMMUNITY = 5000;
+    private static final String URL_CHANNEL = "https://t.me/EdgeGramOriginal";
+    private static final String URL_CHAT = "https://t.me/EdgeGramChat";
+
     /** {type, english, russian} for sections; {type, enQ, ruQ, enA, ruA} for questions. */
     private static final Object[][] DATA = new Object[][]{
             {TYPE_SECTION, "Start here", "С чего начать"},
@@ -478,16 +482,14 @@ public class EdgeFaqActivity extends UniversalFragment {
         final LinearLayout.LayoutParams first = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         first.rightMargin = AndroidUtilities.dp(9);
         row.addView(buildCommunityTile(ctx, true, "\uD83D\uDCE3", EdgeConfig.tr("Channel", "Канал"),
-                EdgeConfig.tr("Releases and news", "Релизы и новости"),
-                "https://t.me/EdgeGramOriginal"), first);
+                EdgeConfig.tr("Releases and news", "Релизы и новости")), first);
 
         row.addView(buildCommunityTile(ctx, false, "\uD83D\uDCAC", EdgeConfig.tr("Chat", "Чат"),
-                EdgeConfig.tr("Questions and bugs", "Вопросы и баги"),
-                "https://t.me/EdgeGramChat"), new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+                EdgeConfig.tr("Questions and bugs", "Вопросы и баги")), new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         return row;
     }
 
-    private View buildCommunityTile(Context ctx, boolean blue, String emoji, String title, String subtitle, String url) {
+    private View buildCommunityTile(Context ctx, boolean blue, String emoji, String title, String subtitle) {
         final LinearLayout tile = new LinearLayout(ctx);
         tile.setOrientation(LinearLayout.VERTICAL);
         tile.setMinimumHeight(AndroidUtilities.dp(102));
@@ -534,14 +536,6 @@ public class EdgeFaqActivity extends UniversalFragment {
         arrow.setTextColor(blue ? 0xff9fc9ee : 0xff9fe8bd);
         bottom.addView(arrow);
         tile.addView(bottom, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-
-        tile.setOnClickListener(v -> {
-            try {
-                org.telegram.messenger.browser.Browser.openUrl(getParentActivity(), url);
-            } catch (Throwable e) {
-                org.telegram.messenger.FileLog.e(e);
-            }
-        });
         return tile;
     }
 
@@ -554,7 +548,7 @@ public class EdgeFaqActivity extends UniversalFragment {
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         if (query.isEmpty()) {
             items.add(UItem.asHeader(EdgeConfig.tr("Our community", "Наше сообщество")));
-            items.add(UItem.asCustom(buildCommunityRow()));
+            items.add(UItem.asCustom(ID_COMMUNITY, buildCommunityRow()));
             items.add(UItem.asShadow(EdgeConfig.tr("The channel has releases and news, the chat is for questions and bug reports.",
                     "В канале — релизы и новости, в чате — вопросы и сообщения о багах.")));
         }
@@ -609,6 +603,10 @@ public class EdgeFaqActivity extends UniversalFragment {
 
     @Override
     protected void onClick(UItem item, View view, int position, float x, float y) {
+        if (item.id == ID_COMMUNITY) {
+            openCommunityUrl(x < view.getWidth() / 2f ? URL_CHANNEL : URL_CHAT);
+            return;
+        }
         if (item.id >= ID_TOC_BASE && item.id < ID_TOC_BASE + 10000) {
             jumpToSection(item.id - ID_TOC_BASE);
             return;
@@ -626,6 +624,13 @@ public class EdgeFaqActivity extends UniversalFragment {
     @Override
     protected boolean onLongClick(UItem item, View view, int position, float x, float y) {
         return false;
+    }
+
+    private void openCommunityUrl(String url) {
+        if (getParentActivity() == null) {
+            return;
+        }
+        org.telegram.messenger.browser.Browser.openUrl(getParentActivity(), url);
     }
 
     private void jumpToSection(int dataIndex) {

@@ -38,6 +38,7 @@ public class EdgeSettingsActivity extends UniversalFragment {
     public static final int PAGE_LOCKED_CHATS = 11;
     public static final int PAGE_NO_SAVE = 12;
     public static final int PAGE_STORAGE = 13;
+    public static final int PAGE_GHOST_CHATS = 14;
 
     private static final int ID_OPEN_BASE = 100;
 
@@ -54,6 +55,10 @@ public class EdgeSettingsActivity extends UniversalFragment {
     private static final int ID_SECRET = 12;
     private static final int ID_TTL = 13;
     private static final int ID_STT = 14;
+    private static final int ID_STT_BUTTON = 10;
+    private static final int ID_GHOST_CHATS = 39;
+    private static final int ID_GHOST_CHATS_SEARCH = 51;
+    private static final int ID_GHOST_CHATS_BASE = 800;
     private static final int ID_HIDE_PHONE = 15;
     private static final int ID_HIDE_STORIES = 16;
     private static final int ID_HIDE_PREMIUM = 17;
@@ -113,6 +118,7 @@ public class EdgeSettingsActivity extends UniversalFragment {
     private android.widget.EditText lockSearch;
     private String lockQuery = "";
     private String noSaveQuery = "";
+    private String ghostQuery = "";
     private android.widget.EditText settingsSearch;
     private android.widget.LinearLayout settingsSearchHolder;
     private String settingsQuery = "";
@@ -173,6 +179,15 @@ public class EdgeSettingsActivity extends UniversalFragment {
     }
 
     @Override
+    public void onResume() {
+        super.onResume();
+        // a sub-page was closed (for example, the per-chat list): re-read the switches and counters
+        if (listView != null && listView.adapter != null) {
+            refreshViews();
+        }
+    }
+
+    @Override
     protected RecyclerListView getListViewForSimpleGlass() {
         return listView;
     }
@@ -212,6 +227,8 @@ public class EdgeSettingsActivity extends UniversalFragment {
                 return t("Excluded chats", "Исключения чатов");
             case PAGE_STORAGE:
                 return t("Storage", "Хранилище");
+            case PAGE_GHOST_CHATS:
+                return t("Ghost in selected chats", "Призрак в выбранных чатах");
             default:
                 return null;
         }
@@ -318,6 +335,9 @@ public class EdgeSettingsActivity extends UniversalFragment {
                 break;
             case ID_GHOST_READ:
                 org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.GHOST_READ, v);
+                break;
+            case ID_STT_BUTTON:
+                org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.STT_BUTTON, v);
                 break;
             case ID_GHOST_ON_ACTION:
                 org.telegram.messenger.EdgeConfig.set(org.telegram.messenger.EdgeConfig.GHOST_ON_ACTION, v);
@@ -466,6 +486,9 @@ public class EdgeSettingsActivity extends UniversalFragment {
             case PAGE_STORAGE:
                 fillStorage(items);
                 break;
+            case PAGE_GHOST_CHATS:
+                fillGhostChats(items);
+                break;
             default:
                 fillMain(items);
         }
@@ -526,6 +549,13 @@ public class EdgeSettingsActivity extends UniversalFragment {
         ghost.add(check(ID_GHOST_OFFLINE, t("Always offline", "Всегда не в сети"),
                 t("Your online status is never sent", "Статус «в сети» не отправляется"), EdgeConfig.ghostOffline()));
         addGroup(items, 1, "ghost_presence", t("Ghost", "Призрак"), ghost);
+
+        items.add(UItem.asHeader(t("Per-chat ghost", "Призрак по чатам")));
+        final int ghostCount = EdgeConfig.countGhostChats(currentAccount);
+        items.add(UItem.asButton(ID_GHOST_CHATS, t("Ghost in selected chats", "Призрак в выбранных чатах"),
+                ghostCount == 0 ? t("None", "Нет") : chatsSelectedLabel(ghostCount)));
+        items.add(UItem.asShadow(t("In these chats your read receipts and typing status are not sent. Works independently of the switches above.",
+                "В этих чатах не отправляются отметки о прочтении и статус «печатает». Работает независимо от переключателей выше.")));
 
         items.add(check(ID_GHOST_STORIES, t("Silent stories", "Тихие истории"),
                 t("Stories are watched without a view mark", "Истории просматриваются без отметки о просмотре"), EdgeConfig.ghostStories()));
@@ -1392,6 +1422,59 @@ public class EdgeSettingsActivity extends UniversalFragment {
         }
     }
 
+    private static String chatsSelectedLabel(int n) {
+        if (n <= 0) {
+            return t("Not selected", "Не выбрано");
+        }
+        if ("ru".equals(EdgeConfig.tr("en", "ru"))) {
+            final int m100 = n % 100;
+            final int m10 = n % 10;
+            if (m100 >= 11 && m100 <= 14) {
+                return n + " чатов";
+            }
+            if (m10 == 1) {
+                return n + " чат";
+            }
+            if (m10 >= 2 && m10 <= 4) {
+                return n + " чата";
+            }
+            return n + " чатов";
+        }
+        return n + (n == 1 ? " chat" : " chats");
+    }
+
+    private void fillGhostChats(ArrayList<UItem> items) {
+        items.add(UItem.asHeader(t("Chats", "Чаты")));
+        items.add(UItem.asButton(ID_GHOST_CHATS_SEARCH, t("Search chats", "Поиск по чатам"),
+                ghostQuery.isEmpty() ? t("All chats", "Все чаты") : ghostQuery));
+        items.add(UItem.asShadow(t("Turn the switch on and in this chat you are not seen as having read its messages or as typing. Works even after you reply.",
+                "Включите переключатель — в этом чате вас не видят прочитавшим сообщения и не видят, что вы печатаете. Работает даже после ответа.")));
+        final ArrayList<org.telegram.tgnet.TLRPC.Dialog> dialogs =
+                org.telegram.messenger.MessagesController.getInstance(currentAccount).getAllDialogs();
+        int shown = 0;
+        for (int i = 0; i < dialogs.size() && shown < 100; i++) {
+            final org.telegram.tgnet.TLRPC.Dialog dialog = dialogs.get(i);
+            if (dialog == null || dialog.id == 0
+                    || org.telegram.messenger.DialogObject.isEncryptedDialog(dialog.id)
+                    || dialog.id > 1_000_000_000_000L) {
+                continue;
+            }
+            final String name = chatNameForLock(dialog.id);
+            if (!ghostQuery.isEmpty() && !name.toLowerCase().contains(ghostQuery.toLowerCase())) {
+                continue;
+            }
+            final UItem row = check(ID_GHOST_CHATS_BASE + shown, name, null,
+                    org.telegram.messenger.EdgeConfig.isGhostChat(currentAccount, dialog.id));
+            row.dialogId = dialog.id;
+            items.add(row);
+            shown++;
+        }
+        if (shown == 0) {
+            items.add(UItem.asShadow(t("No chats yet.", "Чатов пока нет.")));
+        }
+        items.add(UItem.asShadow(null));
+    }
+
     private void fillLockedChats(ArrayList<UItem> items) {
         items.add(UItem.asHeader(t("Chats", "Чаты")));
         items.add(UItem.asButton(ID_LOCK_SEARCH, t("Search chats", "Поиск по чатам"),
@@ -1607,6 +1690,37 @@ public class EdgeSettingsActivity extends UniversalFragment {
         builder.show();
     }
 
+    private void showGhostSearchDialog() {
+        final android.content.Context ctx = getParentActivity() != null ? getParentActivity() : getContext();
+        if (ctx == null) {
+            return;
+        }
+        final android.widget.LinearLayout box = new android.widget.LinearLayout(ctx);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        box.setPadding(AndroidUtilities.dp(22), AndroidUtilities.dp(4), AndroidUtilities.dp(22), 0);
+        final android.widget.EditText input = new android.widget.EditText(ctx);
+        input.setSingleLine(true);
+        input.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 16);
+        input.setHint(t("Chat name", "Название чата"));
+        input.setText(ghostQuery);
+        input.setTextColor(org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_dialogTextBlack));
+        input.setHintTextColor(org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_dialogTextHint));
+        box.addView(input);
+        final org.telegram.ui.ActionBar.AlertDialog.Builder builder = new org.telegram.ui.ActionBar.AlertDialog.Builder(ctx);
+        builder.setTitle(t("Search chats", "Поиск по чатам"));
+        builder.setView(box);
+        builder.setPositiveButton(t("Apply", "Применить"), (d, w) -> {
+            ghostQuery = input.getText().toString().trim();
+            refreshViews();
+        });
+        builder.setNeutralButton(t("Reset", "Сбросить"), (d, w) -> {
+            ghostQuery = "";
+            refreshViews();
+        });
+        builder.setNegativeButton(t("Cancel", "Отмена"), null);
+        builder.show();
+    }
+
     private void showLockSearchDialog() {
         final android.content.Context ctx = getParentActivity() != null ? getParentActivity() : getContext();
         if (ctx == null) {
@@ -1730,6 +1844,9 @@ public class EdgeSettingsActivity extends UniversalFragment {
     private void fillTools(ArrayList<UItem> items) {
         items.add(UItem.asHeader(t("Tools", "Инструменты")));
         items.add(UItem.asButton(ID_STT, t("Voice transcription", "Расшифровка голосовых"), EdgeConfig.getSttKey().isEmpty() ? t("Not set up", "Не настроена") : t("On", "Включена")));
+        items.add(check(ID_STT_BUTTON, t("Transcription button on voice", "Кнопка расшифровки у голосовых"),
+                t("Shows the \u00AB\u2192A\u00BB button on voice messages for non-Premium accounts", "Показывать «→A» на голосовых без Premium"),
+                EdgeConfig.isSttButtonEnabled()));
         items.add(UItem.asButton(ID_API_KEYS, t("API keys", "API-ключи"), EdgeConfig.hasCustomApiKeys() ? t("Custom", "Свои") : t("Built-in", "Встроенные")));
         items.add(UItem.asButton(ID_OPEN_BASE + PAGE_NOTIFY, t("Notifications", "Уведомления"), t("Check", "Проверить")));
         items.add(UItem.asButton(ID_CHECK_UPDATES, t("Check for updates", "Проверить обновления"),
@@ -1768,6 +1885,23 @@ public class EdgeSettingsActivity extends UniversalFragment {
                     settingsSearch.setText("");
                 }
                 openSection(searchIndex.get(index).page);
+            }
+            return;
+        }
+        if (item.id >= ID_GHOST_CHATS_BASE && item.id < ID_GHOST_CHATS_BASE + 100) {
+            long dialogId = item.dialogId;
+            if (dialogId == 0) {
+                final ArrayList<org.telegram.tgnet.TLRPC.Dialog> gcDialogs =
+                        org.telegram.messenger.MessagesController.getInstance(currentAccount).getAllDialogs();
+                final int index = item.id - ID_GHOST_CHATS_BASE;
+                if (index >= 0 && index < gcDialogs.size()) {
+                    dialogId = gcDialogs.get(index).id;
+                }
+            }
+            if (dialogId != 0) {
+                org.telegram.messenger.EdgeConfig.setGhostChat(currentAccount, dialogId,
+                        !org.telegram.messenger.EdgeConfig.isGhostChat(currentAccount, dialogId));
+                refreshViews();
             }
             return;
         }
@@ -2011,6 +2145,15 @@ public class EdgeSettingsActivity extends UniversalFragment {
                 return;
             case ID_STT:
                 EdgeMarks.showSttKeyDialog(this);
+                return;
+            case ID_STT_BUTTON:
+                EdgeConfig.toggle(EdgeConfig.STT_BUTTON, false);
+                break;
+            case ID_GHOST_CHATS:
+                presentFragment(new EdgeSettingsActivity(PAGE_GHOST_CHATS));
+                return;
+            case ID_GHOST_CHATS_SEARCH:
+                showGhostSearchDialog();
                 return;
             case ID_API_KEYS:
                 EdgeMarks.showApiKeyDialog(this, false);

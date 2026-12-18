@@ -22,6 +22,21 @@ public class EdgeChangelog {
     }
 
     public static final Entry[] ENTRIES = new Entry[]{
+            new Entry(74339, "13.4.6 build 33",
+                    new String[]{
+                            "Voice transcription button: accounts without Premium get the \u00AB\u2192A\u00BB button on voice messages — the text opens right in the bubble. EdgeGram \u2192 Tools \u2192 Transcription button (off by default)",
+                            "Per-chat ghost: in the selected chats your read receipts and typing status are never sent. Ghost mode \u2192 Ghost in selected chats",
+                            "Fixed the Channel and Chat tiles at the top of the FAQ: they open the channel and the chat inside the app again",
+                            "iOS input panel: in groups the text now starts right after the \u00ABSend as\u2026\u00BB avatar, like in private chats",
+                            "Deleted media: if the media was not saved before the message was deleted, a clear message is shown instead of an endless loading loop"
+                    },
+                    new String[]{
+                            "Кнопка расшифровки у голосовых: для аккаунтов без Premium на голосовых появляется кнопка «→A» — текст открывается прямо в пузыре. EdgeGram → Инструменты → Кнопка расшифровки у голосовых (по умолчанию выключена)",
+                            "Призрак по чатам: в выбранных чатах не отправляются отметки о прочтении и статус «печатает». Режим призрака → Призрак в выбранных чатах",
+                            "Исправлены плитки «Канал» и «Чат» вверху FAQ: снова открывают канал и чат внутри приложения",
+                            "iOS-панель ввода: в группах текст теперь начинается сразу после аватара «Отправить как…», как в личных чатах",
+                            "Медиа удалёнок: если медиа не успело сохраниться до удаления сообщения, показывается понятное сообщение вместо бесконечной загрузки"
+                    }),
             new Entry(74329, "13.4.6 build 32",
                     new String[]{
                             "Deleted media: photos, videos and files are downloaded in advance (Wi-Fi by default) and saved even if the message is deleted",

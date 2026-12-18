@@ -19414,15 +19414,19 @@ public class ChatActivityEnterView extends FrameLayout implements
         } else if (senderSelectView != null && senderSelectView.getVisibility() == View.VISIBLE) {
             int width = senderSelectView.getLayoutParams().width, height = senderSelectView.getLayoutParams().height;
             senderSelectView.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY));
+            // iOS style: the smiley sits inside the field on the right, so the text no longer reserves
+            // the old left-hand emoji slot; it starts right after the \u00ABsend as\u00BB avatar,
+            // with the same 10 dp gap the private chat has from the field's left edge.
+            final boolean edgeIosPanel = org.telegram.messenger.EdgeConfig.iosPanel();
             ((MarginLayoutParams) emojiButton.getLayoutParams()).leftMargin = dp(7) + width;
             if (deleteRichDraftButton != null) {
                 ((MarginLayoutParams) deleteRichDraftButton.getLayoutParams()).leftMargin = dp(7) + width;
             }
             if (messageEditText != null) {
-                ((MarginLayoutParams) messageEditText.getLayoutParams()).leftMargin = dp(54) + width;
+                ((MarginLayoutParams) messageEditText.getLayoutParams()).leftMargin = (edgeIosPanel ? dp(15) : dp(54)) + width;
             }
             if (richDraftPreview != null) {
-                ((MarginLayoutParams) richDraftPreview.getLayoutParams()).leftMargin = dp(54) + width;
+                ((MarginLayoutParams) richDraftPreview.getLayoutParams()).leftMargin = (edgeIosPanel ? dp(15) : dp(54)) + width;
             }
         } else {
             final boolean edgeIosPanel = org.telegram.messenger.EdgeConfig.iosPanel();

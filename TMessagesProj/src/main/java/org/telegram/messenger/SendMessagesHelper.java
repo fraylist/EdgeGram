@@ -4442,7 +4442,10 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
     }
 
     public void sendMessage(SendMessageParams sendMessageParams) {
-        if (EdgeConfig.ghostRead() && EdgeConfig.ghostOnAction() && sendMessageParams != null && sendMessageParams.peer != 0) {
+        // "Read on action": replying marks the chat read. Not for chats with the per-chat ghost:
+        // there the read receipt is never sent, even after a reply.
+        if (EdgeConfig.ghostRead() && EdgeConfig.ghostOnAction() && sendMessageParams != null && sendMessageParams.peer != 0
+                && !EdgeConfig.isGhostChat(currentAccount, sendMessageParams.peer)) {
             EdgeConfig.allowReadNow();
             final long dialogForRead = sendMessageParams.peer;
             AndroidUtilities.runOnUIThread(() -> MessagesController.getInstance(currentAccount).edgeReadDialogNow(dialogForRead), 60);
