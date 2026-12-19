@@ -1,15 +1,15 @@
 {
-  "versionCode": 74329,
-  "versionName": "13.4.6 build32",
-  "changelog": "• медиа удалёнок: фото, видео и файлы скачиваются заранее (по умолчанию по Wi-Fi) и сохраняются при удалении\n• в «Режиме шпиона»: что скачивать, Wi-Fi или любая сеть, лимит файла 40/200/400/600 МБ, 1 ГБ или без лимита\n• исправлены удалённые кружки и фото: открытие больше не уходит в цикл «Сообщение не найдено»",
+  "versionCode": 74339,
+  "versionName": "13.4.6 build33",
+  "changelog": "• кнопка расшифровки у голосовых для аккаунтов без Premium: тап по «→A» на голосовом — текст открывается в пузыре (EdgeGram → Инструменты; по умолчанию выключена)\n• призрак по чатам: в выбранных чатах не отправляются отметки о прочтении и статус «печатает» (Режим призрака → Призрак в выбранных чатах)\n• исправлены плитки «Канал» и «Чат» вверху FAQ — снова открывают канал и чат внутри приложения\n• iOS-панель ввода: в группах текст теперь начинается сразу после аватара «Отправить как…», как в личных чатах\n• медиа удалёнок: если медиа не успело сохраниться до удаления сообщения, показывается понятное сообщение вместо бесконечной загрузки",
   "force": false,
   "minVersion": 73120,
   "arm64": {
-    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.4.6-build32/EdgeGram-13.4.6-build32-arm64.apk",
-    "sha256": "e422b43d0270ac65627e38087d75017f5f8a46509eda2a798ec8435b0fa96da4"
+    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.4.6-build33/EdgeGram-13.4.6-build33-arm64.apk",
+    "sha256": "a5c33b8dd1db5b1c0f76599d6e348f80561ebe56a57e1f5ca6d40d3a7b203158"
   },
   "universal": {
-    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.4.6-build32/EdgeGram-13.4.6-build32-universal.apk",
-    "sha256": "24b2e555d4b2d2af43d6bc342f554f0b8ac06c98efcde9412e160b52a22e6ab3"
+    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.4.6-build33/EdgeGram-13.4.6-build33-universal.apk",
+    "sha256": "2d3b660f7740e6d9ba7a85e21a1a762593f468fbb2ffaa4211f8a0fdffa7063b"
   }
 }
