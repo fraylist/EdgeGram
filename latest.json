@@ -1,15 +1,15 @@
 {
-  "versionCode": 74319,
-  "versionName": "13.4.6 build31",
-  "changelog": "• исправлено «Что нового»: карточки этой версии отделены от истории прошлых версий — раньше шло одним списком\n• исправлено «Что нового»: номер версии больше не обрезается шапкой\n• исправлены «Итоги года»: строка «самое длинное сообщение» показывала 0 — теперь число медиа-сообщений\n• исправлено превью «Итогов года»: реальное число сообщений вместо выдуманного",
+  "versionCode": 74329,
+  "versionName": "13.4.6 build32",
+  "changelog": "• медиа удалёнок: фото, видео и файлы скачиваются заранее (по умолчанию по Wi-Fi) и сохраняются при удалении\n• в «Режиме шпиона»: что скачивать, Wi-Fi или любая сеть, лимит файла 40/200/400/600 МБ, 1 ГБ или без лимита\n• исправлены удалённые кружки и фото: открытие больше не уходит в цикл «Сообщение не найдено»",
   "force": false,
   "minVersion": 73120,
   "arm64": {
-    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.4.6-build31/EdgeGram-13.4.6-build31-arm64.apk",
-    "sha256": "499a4307c8aedc376ad08c331559ce90b83f379a433aed8a25f212db3763a562"
+    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.4.6-build32/EdgeGram-13.4.6-build32-arm64.apk",
+    "sha256": "e422b43d0270ac65627e38087d75017f5f8a46509eda2a798ec8435b0fa96da4"
   },
   "universal": {
-    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.4.6-build31/EdgeGram-13.4.6-build31-universal.apk",
-    "sha256": "5fbdbda45f91e701000a763a2a1bbfd77b840d2d96f488ed9a1e26219829b74d"
+    "url": "https://github.com/fraylist/EdgeGram/releases/download/v13.4.6-build32/EdgeGram-13.4.6-build32-universal.apk",
+    "sha256": "24b2e555d4b2d2af43d6bc342f554f0b8ac06c98efcde9412e160b52a22e6ab3"
   }
 }
