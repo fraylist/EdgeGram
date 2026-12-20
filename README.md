@@ -43,8 +43,6 @@ Install: download the APK → allow installs from unknown sources → open EdgeG
 - 📱 **iOS-style input panel in groups.** Text now starts right after the "Send as…" avatar, the same as in private chats.
 - 🛡 **No endless spinner on deleted media.** If media wasn't saved before the message was deleted, a clear notice is shown instead.
 
-More details in the [full changelog](docs/CHANGELOG.md).
-
 ## See it in action
 
 | <img src="docs/screenshots/ghost-mode.png" width="250" alt="Ghost mode screen"> | <img src="docs/screenshots/tools.png" width="250" alt="EdgeGram Tools screen"> | <img src="docs/screenshots/whats-new.png" width="250" alt="What's new screen"> |
@@ -101,7 +99,7 @@ The APK appears in `TMessagesProj_App/build/outputs/apk/afat/release/app.apk`. O
 
 **Why isn't it on Google Play?** Third-party Telegram clients are not distributed there. Updates come straight from GitHub via the in-app updater.
 
-**Which Telegram version is it based on?** Telegram for Android 13.4.6 (build 33 is version 13.4.6).
+**Which Telegram version is it based on?** Telegram for Android 13.4.6.
 
 ## Contact
 
