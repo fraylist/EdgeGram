@@ -23205,6 +23205,9 @@ public class ChatActivity extends BaseFragment implements
                 }
             }
         }
+        if (!isCache && did == dialog_id && mode == MODE_DEFAULT) {
+            AndroidUtilities.runOnUIThread(this::verifyEdgeChannelMessages, 600);
+        }
     }
 
     private void didReceivedNotification2(int id, int account, final Object... args) {
@@ -31430,12 +31433,99 @@ public class ChatActivity extends BaseFragment implements
         }
     }
 
+    private long edgeChannelVerifyTime;
+
+    private final Runnable edgeChannelVerifyRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (getParentActivity() == null || isFinishing()) {
+                return;
+            }
+            verifyEdgeChannelMessages();
+            AndroidUtilities.runOnUIThread(this, 30000);
+        }
+    };
+
+    /**
+     * Telegram can skip a channel delete update (for example, after a missed pts update).
+     * The server still knows the message is gone: ask about the newest loaded channel messages
+     * and keep any that are missing or empty. Only the latest 60 are checked, at most once per 15 s.
+     */
+    private void verifyEdgeChannelMessages() {
+        try {
+            if (!EdgeConfig.keepDeleted() || chatMode != MODE_DEFAULT || dialog_id >= 0 || currentChat == null
+                    || !ChatObject.isChannel(currentChat) || EdgeConfig.isNoSaveDialog(currentAccount, dialog_id)) {
+                return;
+            }
+            final long now = SystemClock.elapsedRealtime();
+            if (edgeChannelVerifyTime != 0 && now - edgeChannelVerifyTime < 15000) {
+                return;
+            }
+            final ArrayList<Integer> ids = new ArrayList<>();
+            for (int i = 0, n = messages.size(); i < n; i++) {
+                MessageObject object = messages.get(i);
+                if (object == null || object.isDateObject || object.messageOwner == null) {
+                    continue;
+                }
+                int id = object.getId();
+                if (id > 0 && !EdgeMarks.isDeleted(currentAccount, object)) {
+                    ids.add(id);
+                }
+            }
+            if (ids.isEmpty()) {
+                return;
+            }
+            Collections.sort(ids);
+            while (ids.size() > 60) {
+                ids.remove(0);
+            }
+            final ArrayList<Integer> checkIds = new ArrayList<>(ids);
+            final TLRPC.TL_channels_getMessages request = new TLRPC.TL_channels_getMessages();
+            request.channel = MessagesController.getInputChannel(currentChat);
+            if (request.channel == null) {
+                return;
+            }
+            request.id = new ArrayList<>(checkIds);
+            edgeChannelVerifyTime = now;
+            final int account = currentAccount;
+            final long did = dialog_id;
+            getConnectionsManager().sendRequest(request, (response, error) -> {
+                if (error != null || !(response instanceof TLRPC.messages_Messages)) {
+                    return;
+                }
+                TLRPC.messages_Messages res = (TLRPC.messages_Messages) response;
+                HashSet<Integer> present = new HashSet<>();
+                for (int i = 0; i < res.messages.size(); i++) {
+                    TLRPC.Message message = res.messages.get(i);
+                    if (message != null && !(message instanceof TLRPC.TL_messageEmpty)) {
+                        present.add(message.id);
+                    }
+                }
+                final ArrayList<Integer> missing = new ArrayList<>();
+                for (int i = 0; i < checkIds.size(); i++) {
+                    Integer id = checkIds.get(i);
+                    if (!present.contains(id)) {
+                        missing.add(id);
+                    }
+                }
+                if (missing.isEmpty()) {
+                    return;
+                }
+                getMessagesStorage().getStorageQueue().postRunnable(() -> EdgeStore.getInstance(account).onServerDeleted(did, missing));
+            });
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+    }
+
     @Override
     public void onResume() {
         super.onResume();
         updateSnowflakes();
         // EdgeGram: the chat is on screen, so the kept deleted messages in it are no longer "unread"
         org.telegram.messenger.EdgeStore.getInstance(currentAccount).markDeletedRead(dialog_id);
+        AndroidUtilities.cancelRunOnUIThread(edgeChannelVerifyRunnable);
+        AndroidUtilities.runOnUIThread(edgeChannelVerifyRunnable, 1200);
         if (contentView != null) {
             EdgeChatLock.apply(this, contentView, currentAccount, dialog_id, null);
         }
@@ -31667,6 +31757,7 @@ public class ChatActivity extends BaseFragment implements
 
     @Override
     public void onPause() {
+        AndroidUtilities.cancelRunOnUIThread(edgeChannelVerifyRunnable);
         if (EdgeConfig.isChatLocked(currentAccount, dialog_id)) {
             EdgeConfig.lockChatAgain(currentAccount, dialog_id);
         }

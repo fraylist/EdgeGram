@@ -429,6 +429,9 @@ public class EdgeStore {
                     d.endTransaction();
                 }
             }
+            invalidateDeletedCounts(account);
+            // Tell the UI about the deletion before copying media: copying a file must not delay the mark.
+            AndroidUtilities.runOnUIThread(() -> postDeletedToUi(byDialog));
             for (int i = 0; i < pendingMedia.size(); i++) {
                 final Object[] item = pendingMedia.get(i);
                 try {
@@ -439,14 +442,18 @@ public class EdgeStore {
                     FileLog.e(e);
                 }
             }
-            invalidateDeletedCounts(account);
-            AndroidUtilities.runOnUIThread(() -> {
-                for (HashMap.Entry<Long, ArrayList<Integer>> e : byDialog.entrySet()) {
-                    NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.edgeMessagesDeleted, e.getKey(), e.getValue());
-                }
-            });
+            if (!pendingMedia.isEmpty()) {
+                // A copied file lives in our own folder now; let the open chat pick the new path.
+                AndroidUtilities.runOnUIThread(() -> postDeletedToUi(byDialog));
+            }
         } catch (Throwable e) {
             FileLog.e(e);
+        }
+    }
+
+    private void postDeletedToUi(HashMap<Long, ArrayList<Integer>> byDialog) {
+        for (HashMap.Entry<Long, ArrayList<Integer>> e : byDialog.entrySet()) {
+            NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.edgeMessagesDeleted, e.getKey(), e.getValue());
         }
     }
 
