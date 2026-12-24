@@ -183,7 +183,7 @@ public class EdgeConfig {
     public static boolean redownloadDeletedMedia() { return get(DELETED_MEDIA_REDOWNLOAD, true); }
     public static boolean deletedMediaWifiOnly() { return get(DELETED_MEDIA_WIFI_ONLY, true); }
 
-    /** 0 — photos, 1 — photos and videos, 2 — photos, videos and files. */
+    /** 0 — photos, 1 — photos and videos, 2 — photos, videos, voice messages and files. */
     public static int deletedMediaKind() {
         return Math.max(0, Math.min(2, getInt(DELETED_MEDIA_KIND, 1)));
     }

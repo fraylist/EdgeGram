@@ -787,7 +787,7 @@ public class EdgeSettingsActivity extends UniversalFragment {
 
         items.add(UItem.asHeader(t("Deleted media", "Медиа удалёнок")));
         items.add(check(ID_MEDIA_PRELOAD, t("Download media in advance", "Скачивать медиа заранее"),
-                t("Photos and videos are downloaded right after they arrive", "Фото и видео скачиваются сразу после получения"),
+                t("Photos, videos and voice messages are downloaded right after they arrive", "Фото, видео и голосовые скачиваются сразу после получения"),
                 EdgeConfig.preloadDeletedMedia()));
         items.add(check(ID_MEDIA_REDOWNLOAD, t("Try downloading when deleted", "Докачивать при удалении"),
                 t("If the file is not here yet, try to download it at deletion", "Если файла ещё нет — пробуем скачать в момент удаления"),
@@ -822,7 +822,7 @@ public class EdgeSettingsActivity extends UniversalFragment {
             case 0:
                 return t("Photos", "Фото");
             case 2:
-                return t("Photos, videos and files", "Фото, видео и файлы");
+                return t("Photos, videos, voice and files", "Фото, видео, голосовые и файлы");
             default:
                 return t("Photos and videos", "Фото и видео");
         }
@@ -844,9 +844,9 @@ public class EdgeSettingsActivity extends UniversalFragment {
                 new org.telegram.ui.ActionBar.AlertDialog.Builder(getParentActivity());
         builder.setTitle(t("What to download", "Что скачивать"));
         builder.setItems(new CharSequence[]{
-                t("Photos", "Фото"),
-                t("Photos and videos", "Фото и видео"),
-                t("Photos, videos and files", "Фото, видео и файлы")}, (dialog, which) -> {
+            t("Photos", "Фото"),
+            t("Photos and videos", "Фото и видео"),
+            t("Photos, videos, voice and files", "Фото, видео, голосовые и файлы")}, (dialog, which) -> {
             EdgeConfig.setDeletedMediaKind(which);
             refreshViews();
         });

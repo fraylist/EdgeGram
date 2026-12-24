@@ -159,10 +159,11 @@ public class EdgeDeletedMedia {
             return info;
         }
         if (message.media instanceof TLRPC.TL_messageMediaDocument && message.media.document != null) {
-            if (MessageObject.isStickerMessage(message) || MessageObject.isAnimatedStickerMessage(message)
-                    || MessageObject.isVoiceMessage(message)) {
+            if (MessageObject.isStickerMessage(message) || MessageObject.isAnimatedStickerMessage(message)) {
                 return null;
             }
+            // Voice messages are ordinary audio documents here and are kept as files.
+            // Round video notes are already matched by isRoundVideoMessage() below and kept as video.
             info.document = message.media.document;
             info.kind = (MessageObject.isVideoMessage(message) || MessageObject.isRoundVideoMessage(message)
                     || MessageObject.isGifMessage(message)) ? KIND_VIDEO : KIND_FILE;
