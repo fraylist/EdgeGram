@@ -73,6 +73,7 @@ public final class GlassRimRenderer {
         if (!EdgeConfig.glassStroke()) {
             return;
         }
+        alpha *= EdgeConfig.glassHighlightScale();
         final float w = right - left, h = bottom - top;
         if (w < 1 || h < 1 || alpha <= 0) {
             return;
@@ -102,6 +103,7 @@ public final class GlassRimRenderer {
         if (w < 1 || h < 1 || alpha <= 0) {
             return;
         }
+        alpha *= EdgeConfig.glassHighlightScale();
         if (rim.hasRing()) {
             drawPathLayer(canvas, RING, shape, shapeKey, left, top, right, bottom, rim, rim.ringColor, alpha);
         }
@@ -149,7 +151,7 @@ public final class GlassRimRenderer {
             filters[layer] = new PorterDuffColorFilter(opaque, PorterDuff.Mode.SRC_IN);
         }
         paint.setColorFilter(filters[layer]);
-        paint.setAlpha(Math.round(Color.alpha(color) * Math.min(1f, alpha)));
+        paint.setAlpha(Math.min(255, Math.round(Color.alpha(color) * alpha)));
         return paint.getAlpha() > 0;
     }
 

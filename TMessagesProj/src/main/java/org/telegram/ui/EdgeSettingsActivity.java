@@ -142,6 +142,12 @@ public class EdgeSettingsActivity extends UniversalFragment {
     private static final int ID_MEDIA_KIND = 99;
     private static final int ID_MEDIA_NETWORK = 83;
     private static final int ID_MEDIA_LIMIT = 84;
+    private static final int ID_GLASS_ENHANCED = 150;
+    private static final int ID_GLASS_PRESET = 151;
+    private static final int ID_GLASS_OPACITY = 152;
+    private static final int ID_GLASS_BLUR = 153;
+    private static final int ID_GLASS_HIGHLIGHT = 154;
+    private static final int ID_GLASS_BUBBLES = 155;
     private static final int ID_RETENTION_FOREVER = 87;
     private static final int ID_RETENTION_30 = 88;
     private static final int ID_RETENTION_90 = 89;
@@ -817,6 +823,93 @@ public class EdgeSettingsActivity extends UniversalFragment {
         items.add(UItem.asShadow(null));
     }
 
+    private String glassPresetLabel() {
+        final int o = EdgeConfig.glassOpacityPercent();
+        final int b = EdgeConfig.glassBlurDp();
+        final int h = EdgeConfig.glassHighlightPercent();
+        if (o == 55 && b == 16 && h == 60) {
+            return t("Obsidian", "Обсидиан");
+        }
+        if (o == 45 && b == 24 && h == 90) {
+            return t("Ice", "Лёд");
+        }
+        if (o == 65 && b == 12 && h == 50) {
+            return t("Frost", "Мороз");
+        }
+        return t("Custom", "Свой");
+    }
+
+    private void afterGlassChange() {
+        refreshViews();
+        if (getParentActivity() != null) {
+            android.widget.Toast.makeText(getParentActivity(),
+                    t("Restart EdgeGram to apply the glass changes", "Перезапустите EdgeGram, чтобы применить изменения стекла"),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void showGlassPresetDialog() {
+        final AlertDialog.Builder dialog = new AlertDialog.Builder(getParentActivity());
+        dialog.setTitle(t("Glass preset", "Пресет стекла"));
+        dialog.setItems(new CharSequence[]{
+                t("Obsidian — smoky dark glass", "Обсидиан — дымчатое тёмное стекло"),
+                t("Ice — airy and very transparent", "Лёд — воздушное и самое прозрачное"),
+                t("Frost — denser, softer blur", "Мороз — плотнее и мягче размытие")}, (d, which) -> {
+            EdgeConfig.applyGlassPreset(which);
+            afterGlassChange();
+        });
+        dialog.setNegativeButton(t("Cancel", "Отмена"), null);
+        dialog.show();
+    }
+
+    private void showGlassOpacityDialog() {
+        final int[] values = {35, 45, 55, 65, 75, 85};
+        final CharSequence[] labels = new CharSequence[values.length];
+        for (int i = 0; i < values.length; i++) {
+            labels[i] = values[i] + "%";
+        }
+        final AlertDialog.Builder dialog = new AlertDialog.Builder(getParentActivity());
+        dialog.setTitle(t("Glass opacity", "Прозрачность стекла"));
+        dialog.setItems(labels, (d, which) -> {
+            EdgeConfig.setGlassOpacityPercent(values[which]);
+            afterGlassChange();
+        });
+        dialog.setNegativeButton(t("Cancel", "Отмена"), null);
+        dialog.show();
+    }
+
+    private void showGlassBlurDialog() {
+        final int[] values = {6, 10, 12, 16, 20, 24, 28};
+        final CharSequence[] labels = new CharSequence[values.length];
+        for (int i = 0; i < values.length; i++) {
+            labels[i] = values[i] + " dp";
+        }
+        final AlertDialog.Builder dialog = new AlertDialog.Builder(getParentActivity());
+        dialog.setTitle(t("Glass blur", "Размытие стекла"));
+        dialog.setItems(labels, (d, which) -> {
+            EdgeConfig.setGlassBlurDp(values[which]);
+            afterGlassChange();
+        });
+        dialog.setNegativeButton(t("Cancel", "Отмена"), null);
+        dialog.show();
+    }
+
+    private void showGlassHighlightDialog() {
+        final int[] values = {0, 20, 40, 60, 80, 100};
+        final CharSequence[] labels = new CharSequence[values.length];
+        for (int i = 0; i < values.length; i++) {
+            labels[i] = values[i] + "%";
+        }
+        final AlertDialog.Builder dialog = new AlertDialog.Builder(getParentActivity());
+        dialog.setTitle(t("Glass highlight", "Блик стекла"));
+        dialog.setItems(labels, (d, which) -> {
+            EdgeConfig.setGlassHighlightPercent(values[which]);
+            afterGlassChange();
+        });
+        dialog.setNegativeButton(t("Cancel", "Отмена"), null);
+        dialog.show();
+    }
+
     private String deletedMediaKindLabel() {
         switch (EdgeConfig.deletedMediaKind()) {
             case 0:
@@ -1208,6 +1301,27 @@ public class EdgeSettingsActivity extends UniversalFragment {
                 t("Profile avatar melts into the header when you scroll", "Аватар профиля «растворяется» в шапке при прокрутке"), EdgeConfig.gooeyAvatar()));
         items.add(check(ID_GLASS, t("Glass outlines", "Контуры стеклянных элементов"),
                 t("Thin light outline around glass panels", "Тонкая светлая обводка у стеклянных панелей"), EdgeConfig.glassStroke()));
+        items.add(UItem.asShadow(null));
+
+        items.add(UItem.asHeader(t("EdgeGram Glass", "Стекло EdgeGram")));
+        items.add(check(ID_GLASS_ENHANCED, t("Stronger glass", "Более выраженное стекло"),
+                t("More transparent panels, stronger blur and a brighter rim over Telegram's glass",
+                        "Прозрачнее панели, сильнее размытие и ярче блик поверх стекла Telegram"),
+                EdgeConfig.glassEnhanced()));
+        if (EdgeConfig.glassEnhanced()) {
+            items.add(UItem.asButton(ID_GLASS_PRESET, t("Glass preset", "Пресет стекла"), glassPresetLabel()));
+            items.add(UItem.asButton(ID_GLASS_OPACITY, t("Glass opacity", "Прозрачность стекла"),
+                    EdgeConfig.glassOpacityPercent() + "%"));
+            items.add(UItem.asButton(ID_GLASS_BLUR, t("Glass blur", "Размытие стекла"),
+                    EdgeConfig.glassBlurDp() + " dp"));
+            items.add(UItem.asButton(ID_GLASS_HIGHLIGHT, t("Glass highlight", "Блик стекла"),
+                    EdgeConfig.glassHighlightPercent() + "%"));
+            items.add(check(ID_GLASS_BUBBLES, t("Glass message bubbles", "Стеклянные пузыри сообщений"),
+                    t("Text bubbles become translucent and let the wallpaper show through",
+                            "Текстовые пузыри становятся полупрозрачными, видно обои"),
+                    EdgeConfig.glassBubbles()));
+            items.add(UItem.asShadow(t("Changes to blur apply after restarting the app", "Изменения размытия применятся после перезапуска приложения")));
+        }
         items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader(t("Useful", "Полезное")));
@@ -2106,6 +2220,26 @@ public class EdgeSettingsActivity extends UniversalFragment {
             case ID_GLASS:
                 EdgeConfig.toggle(EdgeConfig.GLASS_STROKE, true);
                 break;
+            case ID_GLASS_ENHANCED:
+                EdgeConfig.toggle(EdgeConfig.GLASS_ENHANCED, true);
+                afterGlassChange();
+                return;
+            case ID_GLASS_PRESET:
+                showGlassPresetDialog();
+                return;
+            case ID_GLASS_OPACITY:
+                showGlassOpacityDialog();
+                return;
+            case ID_GLASS_BLUR:
+                showGlassBlurDialog();
+                return;
+            case ID_GLASS_HIGHLIGHT:
+                showGlassHighlightDialog();
+                return;
+            case ID_GLASS_BUBBLES:
+                EdgeConfig.toggle(EdgeConfig.GLASS_BUBBLES, true);
+                afterGlassChange();
+                return;
             case ID_GOOEY:
                 EdgeConfig.toggle(EdgeConfig.GOOEY_AVATAR, true);
                 break;

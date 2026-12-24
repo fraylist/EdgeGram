@@ -177,6 +177,49 @@ public class EdgeConfig {
     public static boolean hideBottomTabs() { return get(HIDE_BOTTOM_TABS, false); }
     public static boolean hideAllFolder() { return get(HIDE_ALL_FOLDER, false); }
 
+    public static final String GLASS_ENHANCED = "glassEnhanced";
+    public static final String GLASS_OPACITY = "glassOpacity";
+    public static final String GLASS_BLUR = "glassBlur";
+    public static final String GLASS_HIGHLIGHT = "glassHighlight";
+    public static final String GLASS_BUBBLES = "glassBubbles";
+
+    /** EdgeGram's own glass tuning on top of Telegram's glass panels. On by default. */
+    public static boolean glassEnhanced() { return get(GLASS_ENHANCED, true); }
+    public static int glassOpacityPercent() { return Math.max(30, Math.min(85, getInt(GLASS_OPACITY, 55))); }
+    public static int glassBlurDp() { return Math.max(4, Math.min(28, getInt(GLASS_BLUR, 16))); }
+    public static int glassHighlightPercent() { return Math.max(0, Math.min(100, getInt(GLASS_HIGHLIGHT, 60))); }
+    public static boolean glassBubbles() { return get(GLASS_BUBBLES, true); }
+    public static void setGlassOpacityPercent(int v) { putInt(GLASS_OPACITY, Math.max(30, Math.min(85, v))); }
+    public static void setGlassBlurDp(int v) { putInt(GLASS_BLUR, Math.max(4, Math.min(28, v))); }
+    public static void setGlassHighlightPercent(int v) { putInt(GLASS_HIGHLIGHT, Math.max(0, Math.min(100, v))); }
+
+    /** 0 — Obsidian, 1 — Ice, 2 — Frost. */
+    public static void applyGlassPreset(int preset) {
+        if (preset == 1) {
+            setGlassOpacityPercent(45);
+            setGlassBlurDp(24);
+            setGlassHighlightPercent(90);
+        } else if (preset == 2) {
+            setGlassOpacityPercent(65);
+            setGlassBlurDp(12);
+            setGlassHighlightPercent(50);
+        } else {
+            setGlassOpacityPercent(55);
+            setGlassBlurDp(16);
+            setGlassHighlightPercent(60);
+        }
+    }
+
+    /** Replaces Telegram's panel alpha when the enhanced glass is on. */
+    public static float glassPanelAlpha(float original) {
+        return glassEnhanced() ? glassOpacityPercent() / 100f : original;
+    }
+
+    /** Multiplier for the bright rim; 60% gives about 1.3x, 100% gives 2x. */
+    public static float glassHighlightScale() {
+        return glassEnhanced() ? 0.3f + glassHighlightPercent() / 100f * 1.7f : 1f;
+    }
+
     public static boolean miniSenderAvatar() { return get(MINI_SENDER_AVATAR, false); }
     public static boolean mediaPreview() { return get(MEDIA_PREVIEW, true); }
     public static boolean preloadDeletedMedia() { return get(DELETED_MEDIA_PRELOAD, true); }
