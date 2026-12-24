@@ -67,6 +67,11 @@ public class EdgeGlassPreviewView extends View {
         return Math.min(210, (dark ? 24 : 48) + percent * 155 / 100);
     }
 
+    private static float centeredBaseline(TextPaint paint, float centerY) {
+        final Paint.FontMetrics fm = paint.getFontMetrics();
+        return centerY - (fm.ascent + fm.descent) / 2f;
+    }
+
     private void glassRect(Canvas canvas, RectF rect, float radius, int baseColor, float alpha, boolean withRim, boolean dark) {
         paint.setShader(null);
         paint.setStyle(Paint.Style.FILL);
@@ -92,8 +97,8 @@ public class EdgeGlassPreviewView extends View {
             return;
         }
         final boolean dark = Theme.isCurrentThemeDark();
-        final float pad = dp(8);
-        final float clipRadius = dp(18);
+        final float pad = dp(12);
+        final float clipRadius = dp(20);
         final float opacity = EdgeConfig.glassOpacityPercent() / 100f;
         final boolean bubbles = EdgeConfig.glassBubbles();
 
@@ -123,77 +128,88 @@ public class EdgeGlassPreviewView extends View {
         final int secondary = dark ? 0xFFBBD4E7 : 0xFF3C6483;
         final float glassAlpha = EdgeConfig.glassEnhanced() ? opacity : 0.85f;
         final float radius = dp(15);
-        final float headerTop = pad + dp(5);
-        final float headerHeight = dp(31);
+        final float headerTop = pad + dp(10);
+        final float headerHeight = dp(30);
+        final float sidePad = dp(10);
 
         // header
-        r.set(pad + dp(6), headerTop, w - pad - dp(6), headerTop + headerHeight);
+        final float headerLeft = pad + sidePad;
+        final float headerRight = w - pad - sidePad;
+        r.set(headerLeft, headerTop, headerRight, headerTop + headerHeight);
         glassRect(canvas, r, headerHeight / 2f, panelColor, glassAlpha, true, dark);
 
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(dark ? 0xFF5AA9FF : 0xFF4A9BFF);
         paint.setAlpha(255);
-        canvas.drawCircle(pad + dp(23), headerTop + headerHeight / 2f, dp(9), paint);
+        canvas.drawCircle(headerLeft + dp(15), headerTop + headerHeight / 2f, dp(9), paint);
+        final float headerCenterY = headerTop + headerHeight / 2f;
         bold.setTextSize(dp(12));
         bold.setColor(primary);
-        canvas.drawText(EdgeConfig.tr("EdgeGram Glass", "Стекло EdgeGram"), pad + dp(38), headerTop + dp(20), bold);
+        canvas.drawText(EdgeConfig.tr("EdgeGram Glass", "Стекло EdgeGram"), headerLeft + dp(31), centeredBaseline(bold, headerCenterY), bold);
         small.setTextSize(dp(8));
         small.setColor(secondary);
         final String values = EdgeConfig.glassOpacityPercent() + "%  ·  " + EdgeConfig.glassBlurDp() + " dp  ·  " + EdgeConfig.glassHighlightPercent() + "%";
-        canvas.drawText(values, w - pad - dp(12) - small.measureText(values), headerTop + dp(20), small);
+        canvas.drawText(values, headerRight - dp(8) - small.measureText(values), centeredBaseline(small, headerCenterY), small);
 
         // incoming bubble
-        final float msgTop = headerTop + headerHeight + dp(12);
+        final float msgTop = headerTop + headerHeight + dp(10);
         final float msgHeight = dp(29);
         final String inText = EdgeConfig.tr("Look, real glass!", "Смотри, настоящее стекло!");
         text.setTextSize(dp(11));
-        float inWidth = Math.min(w * 0.64f, text.measureText(inText) + dp(20));
-        r.set(pad + dp(6), msgTop, pad + dp(6) + inWidth, msgTop + msgHeight);
+        final float inTextWidth = text.measureText(inText);
+        float inWidth = Math.min(w * 0.64f, inTextWidth + dp(20));
+        r.set(pad + sidePad, msgTop, pad + sidePad + inWidth, msgTop + msgHeight);
         final int inBubble = color(Theme.key_chat_inBubble, dark ? 0xFF25354A : 0xFFEAF3FF);
         glassRect(canvas, r, radius, inBubble, (bubbles && EdgeConfig.glassEnhanced()) ? opacity : 1f, bubbles && EdgeConfig.glassEnhanced(), dark);
         text.setColor(primary);
-        canvas.drawText(inText, pad + dp(15), msgTop + dp(19), text);
+        canvas.drawText(inText, r.left + (r.width() - inTextWidth) / 2f, centeredBaseline(text, msgTop + msgHeight / 2f), text);
 
         // outgoing bubble
-        final float outTop = msgTop + msgHeight + dp(8);
+        final float outTop = msgTop + msgHeight + dp(10);
         final String outText = EdgeConfig.tr("Yes, it feels different", "Да, ощущается иначе");
-        float outWidth = Math.min(w * 0.68f, text.measureText(outText) + dp(20));
-        r.set(w - pad - dp(6) - outWidth, outTop, w - pad - dp(6), outTop + msgHeight);
+        final float outTextWidth = text.measureText(outText);
+        float outWidth = Math.min(w * 0.68f, outTextWidth + dp(20));
+        r.set(w - pad - sidePad - outWidth, outTop, w - pad - sidePad, outTop + msgHeight);
         final int outBubble = color(Theme.key_chat_outBubble, dark ? 0xFF2F7EC9 : 0xFFD9ECFF);
         glassRect(canvas, r, radius, outBubble, (bubbles && EdgeConfig.glassEnhanced()) ? opacity : 1f, bubbles && EdgeConfig.glassEnhanced(), dark);
-        canvas.drawText(outText, w - pad - dp(15) - outWidth + dp(8), outTop + dp(19), text);
+        canvas.drawText(outText, r.left + (r.width() - outTextWidth) / 2f, centeredBaseline(text, outTop + msgHeight / 2f), text);
 
         // input field: attach circle, glass pill, emoji dot and mic circle
-        final float fieldHeight = dp(35);
-        final float fieldBottom = h - pad - dp(8);
+        final float fieldHeight = dp(34);
+        final float fieldBottom = h - pad - dp(10);
         final float fieldTop = fieldBottom - fieldHeight;
-        r.set(pad + dp(44), fieldTop, w - pad - dp(48), fieldBottom);
+        final float attachRadius = fieldHeight / 2f;
+        final float attachCx = pad + sidePad + attachRadius;
+        final float fieldLeft = attachCx + attachRadius + dp(6);
+        final float fieldRight = w - fieldLeft;
+        final float micCx = fieldRight + dp(6) + attachRadius;
+        r.set(fieldLeft, fieldTop, fieldRight, fieldBottom);
         glassRect(canvas, r, fieldHeight / 2f, panelColor, glassAlpha, true, dark);
         paint.setColor(panelColor);
         paint.setAlpha((int) (Color.alpha(panelColor) * glassAlpha));
-        canvas.drawCircle(pad + dp(25), fieldTop + fieldHeight / 2f, fieldHeight / 2f, paint);
+        canvas.drawCircle(attachCx, fieldTop + attachRadius, attachRadius, paint);
         paint.setAlpha(255);
         stroke.setStyle(Paint.Style.STROKE);
         stroke.setStrokeWidth(dp(1));
         stroke.setColor(0xFFFFFFFF);
         stroke.setAlpha(highlightAlpha(dark));
-        canvas.drawCircle(pad + dp(25), fieldTop + fieldHeight / 2f, fieldHeight / 2f - dp(0.5f), stroke);
+        canvas.drawCircle(attachCx, fieldTop + attachRadius, attachRadius - dp(0.5f), stroke);
 
         small.setTextSize(dp(12));
         small.setColor(secondary);
         small.setAlpha(190);
-        canvas.drawText(EdgeConfig.tr("Message", "Сообщение"), pad + dp(57), fieldTop + dp(22), small);
+        canvas.drawText(EdgeConfig.tr("Message", "Сообщение"), fieldLeft + dp(12), centeredBaseline(small, fieldTop + attachRadius), small);
         small.setAlpha(255);
         paint.setColor(secondary);
         paint.setAlpha(160);
-        canvas.drawCircle(w - pad - dp(64), fieldTop + fieldHeight / 2f, dp(6), paint);
+        canvas.drawCircle(fieldRight - dp(22), fieldTop + attachRadius, dp(6), paint);
         paint.setAlpha(255);
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(dark ? 0xFF3DA7FF : 0xFF5AB0FF);
-        canvas.drawCircle(w - pad - dp(21), fieldTop + fieldHeight / 2f, dp(17.5f), paint);
+        canvas.drawCircle(micCx, fieldTop + attachRadius, attachRadius, paint);
         stroke.setColor(0xFFFFFFFF);
         stroke.setAlpha(Math.min(255, highlightAlpha(dark) + 40));
-        canvas.drawCircle(w - pad - dp(21), fieldTop + fieldHeight / 2f, dp(17.5f) - dp(0.5f), stroke);
+        canvas.drawCircle(micCx, fieldTop + attachRadius, attachRadius - dp(0.5f), stroke);
 
         canvas.restoreToCount(saved);
     }

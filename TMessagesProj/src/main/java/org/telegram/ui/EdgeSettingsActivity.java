@@ -1320,8 +1320,8 @@ public class EdgeSettingsActivity extends UniversalFragment {
             }
             glassPreview.invalidate();
             items.add(UItem.asCustomShadow(glassPreview, 238));
-            items.add(UItem.asShadow(t("Tap the preview to change the preset. Opacity — how much the wallpaper shows through; blur — how soft the background looks; highlight — how bright the rim is.",
-                    "Нажмите на превью, чтобы сменить пресет. Прозрачность — насколько видны обои; размытие — насколько мягкий фон; блик — яркость светлой каймы.")));
+            items.add(UItem.asShadow(t("Tap the preview to change the preset. Lower opacity lets more wallpaper through; more blur softens the background; more highlight brightens the rim.",
+                    "Нажмите на превью, чтобы сменить пресет. Меньше прозрачность — сильнее видны обои; больше размытие — мягче фон; больше блик — ярче светлая кайма.")));
             items.add(UItem.asButton(ID_GLASS_PRESET, t("Glass preset", "Пресет стекла"), glassPresetLabel()));
             items.add(UItem.asButton(ID_GLASS_OPACITY, t("Glass opacity", "Прозрачность стекла"),
                     EdgeConfig.glassOpacityPercent() + "%"));
