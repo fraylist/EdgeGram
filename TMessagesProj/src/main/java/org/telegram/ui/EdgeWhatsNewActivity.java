@@ -148,9 +148,9 @@ public class EdgeWhatsNewActivity extends BaseFragment {
         sub.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));
         list.addView(sub, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 5, 0, 14));
 
-        // only the cards of the last couple of releases are shown big: everything older
-        // lives in the history list below, so the screen does not turn into one long wall
-        final int freshSince = (latest != null ? latest.versionCode : 0) - 20;
+        // the big cards are generated from the newest release-notes entry; everything older
+        // (including the legacy hand-written cards) lives in the history list below
+        final int freshSince = (latest != null ? latest.versionCode : 0) - 2;
         final java.util.ArrayList<EdgeNews.Card> cards = EdgeNews.cards();
         final java.util.ArrayList<EdgeNews.Card> fresh = new java.util.ArrayList<>();
         final java.util.ArrayList<EdgeNews.Card> older = new java.util.ArrayList<>();

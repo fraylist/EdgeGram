@@ -78,7 +78,7 @@ And underneath it all is **Telegram 13.4.6**: multiple accounts, private and gro
 
 - EdgeGram Glass: adjustable panel opacity, blur and highlight, presets, a live preview and translucent message bubbles — in dark and light themes; the iOS-style input panel uses the same glass
 - New compact OTA window: download percent, size and time left, cancel, SHA-256 check before install, clear errors and retry; automatic update check at startup (at most once every 24 hours)
-- Deleted voice messages are kept like photos, videos and files when they were downloaded before deletion
+- Deleted voice messages: they are kept like photos, videos and files when they were downloaded before deletion
 - Recover missed channel deletions: messages deleted for everyone in channels are caught after returning to the chat and while it stays open
 - iOS-style input panel: text now starts in the right place after the bot button and the "Send as…" avatar in groups
 - Release notes now come from one source: the OTA window, the in-app What's new screen, the GitHub release and README all show the same text

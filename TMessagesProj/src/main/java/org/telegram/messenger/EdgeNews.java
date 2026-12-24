@@ -33,6 +33,20 @@ public class EdgeNews {
 
     public static ArrayList<Card> cards() {
         final ArrayList<Card> list = new ArrayList<>();
+        // The newest release cards come from the same source as the changelog, OTA and README.
+        final EdgeChangelog.Entry latest = EdgeChangelog.latest();
+        if (latest != null) {
+            for (String bullet : latest.bullets()) {
+                String title = bullet;
+                String desc = "";
+                final int cut = bullet.indexOf(": ");
+                if (cut > 0 && cut <= 80) {
+                    title = bullet.substring(0, cut);
+                    desc = bullet.substring(cut + 2);
+                }
+                list.add(new Card(PREVIEW_NONE, latest.versionCode, title, desc));
+            }
+        }
         list.add(new Card(PREVIEW_NONE, 74339,
                 EdgeConfig.tr("Transcription button on voice", "Кнопка расшифровки у голосовых"),
                 EdgeConfig.tr("Accounts without Premium get the \u00AB\u2192A\u00BB button on voice messages: tap it and the transcript opens right in the bubble. EdgeGram \u2192 Tools \u2192 Transcription button on voice.",
