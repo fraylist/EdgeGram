@@ -74,13 +74,14 @@ Install: download the APK → allow installs from unknown sources → open EdgeG
 And underneath it all is **Telegram 13.4.6**: multiple accounts, private and group chats, channels, folders, secret chats, bots, media, stickers, calls and the rest of the messenger you already know.
 
 <!-- RELEASE_NOTES_START -->
-## Release notes — 13.4.6 build 33
+## Release notes — 13.4.6 build 34
 
-- Voice transcription button: accounts without Premium get the «→A» button on voice messages — the text opens right in the bubble. EdgeGram → Tools → Transcription button (off by default)
-- Per-chat ghost: in the selected chats your read receipts and typing status are never sent. Ghost mode → Ghost in selected chats
-- Fixed the Channel and Chat tiles at the top of the FAQ: they open the channel and the chat inside the app again
-- iOS input panel: in groups the text now starts right after the «Send as…» avatar, like in private chats
-- Deleted media: if the media was not saved before the message was deleted, a clear message is shown instead of an endless loading loop
+- EdgeGram Glass: adjustable panel opacity, blur and highlight, presets, a live preview and translucent message bubbles — in dark and light themes; the iOS-style input panel uses the same glass
+- New compact OTA window: download percent, size and time left, cancel, SHA-256 check before install, clear errors and retry; automatic update check at startup (at most once every 24 hours)
+- Deleted voice messages are kept like photos, videos and files when they were downloaded before deletion
+- Recover missed channel deletions: messages deleted for everyone in channels are caught after returning to the chat and while it stays open
+- iOS-style input panel: text now starts in the right place after the bot button and the "Send as…" avatar in groups
+- Release notes now come from one source: the OTA window, the in-app What's new screen, the GitHub release and README all show the same text
 
 Older builds: [all releases](https://github.com/fraylist/EdgeGram/releases) and the [in-app changelog](docs/CHANGELOG.md).
 <!-- RELEASE_NOTES_END -->
