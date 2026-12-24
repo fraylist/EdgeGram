@@ -16,6 +16,7 @@ import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.Components.IconBackgroundColors;
 import org.telegram.ui.Components.EdgePreviewView;
+import org.telegram.ui.Components.EdgeGlassPreviewView;
 import org.telegram.ui.Components.EdgeStickerPreviewView;
 import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.UItem;
@@ -156,6 +157,7 @@ public class EdgeSettingsActivity extends UniversalFragment {
     private EdgePreviewView chatPreview;
     private EdgePreviewView listPreview;
     private EdgeStickerPreviewView stickerPreview;
+    private EdgeGlassPreviewView glassPreview;
 
     public EdgeSettingsActivity() {
         this(PAGE_MAIN);
@@ -1231,6 +1233,9 @@ public class EdgeSettingsActivity extends UniversalFragment {
         if (stickerPreview != null) {
             stickerPreview.invalidate();
         }
+        if (glassPreview != null) {
+            glassPreview.invalidate();
+        }
         if (listView != null && listView.adapter != null) {
             listView.adapter.update(false);
         }
@@ -1309,6 +1314,14 @@ public class EdgeSettingsActivity extends UniversalFragment {
                         "Прозрачнее панели, сильнее размытие и ярче блик поверх стекла Telegram"),
                 EdgeConfig.glassEnhanced()));
         if (EdgeConfig.glassEnhanced()) {
+            if (glassPreview == null) {
+                glassPreview = new EdgeGlassPreviewView(getContext());
+                glassPreview.setOnClickListener(v -> showGlassPresetDialog());
+            }
+            glassPreview.invalidate();
+            items.add(UItem.asCustomShadow(glassPreview, 238));
+            items.add(UItem.asShadow(t("Tap the preview to change the preset. Opacity — how much the wallpaper shows through; blur — how soft the background looks; highlight — how bright the rim is.",
+                    "Нажмите на превью, чтобы сменить пресет. Прозрачность — насколько видны обои; размытие — насколько мягкий фон; блик — яркость светлой каймы.")));
             items.add(UItem.asButton(ID_GLASS_PRESET, t("Glass preset", "Пресет стекла"), glassPresetLabel()));
             items.add(UItem.asButton(ID_GLASS_OPACITY, t("Glass opacity", "Прозрачность стекла"),
                     EdgeConfig.glassOpacityPercent() + "%"));

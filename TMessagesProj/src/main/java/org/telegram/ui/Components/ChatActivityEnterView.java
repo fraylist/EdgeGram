@@ -4240,11 +4240,20 @@ public class ChatActivityEnterView extends FrameLayout implements
             ThemeBind.selectorBackground(attachButton, Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector)), null, ThemeBind.of(Theme.key_listSelector), resourcesProvider);
             final boolean edgeIosPanel = org.telegram.messenger.EdgeConfig.iosPanel();
             if (edgeIosPanel) {
-                android.graphics.drawable.GradientDrawable fieldBg = new android.graphics.drawable.GradientDrawable();
-                fieldBg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
-                fieldBg.setCornerRadius(dp(22));
-                fieldBg.setColor(getThemedColor(Theme.key_chat_messagePanelBackground));
-                messageEditTextContainer.setBackground(fieldBg);
+                final boolean edgeIosGlass = org.telegram.messenger.EdgeConfig.glassEnhanced()
+                        && parentFragment != null && parentFragment.getGlassHintFactory() != null;
+                if (edgeIosGlass) {
+                    messageEditTextContainer.setBackground(parentFragment.getGlassHintFactory()
+                            .create(messageEditTextContainer,
+                                    org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl.bottomPanelChatActivity(resourcesProvider))
+                            .setRadius(dp(22)));
+                } else {
+                    android.graphics.drawable.GradientDrawable fieldBg = new android.graphics.drawable.GradientDrawable();
+                    fieldBg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+                    fieldBg.setCornerRadius(dp(22));
+                    fieldBg.setColor(getThemedColor(Theme.key_chat_messagePanelBackground));
+                    messageEditTextContainer.setBackground(fieldBg);
+                }
                 // iOS style: a round button of our own left of the field. Telegram 13.4 repaints
                 // the stock attach button with a glass tint that matches the circle, so the
                 // paperclip disappeared; the icon colour here follows the circle's brightness.
@@ -4257,10 +4266,17 @@ public class ChatActivityEnterView extends FrameLayout implements
                         + 0.7152f * android.graphics.Color.green(edgeCircleColor)
                         + 0.0722f * android.graphics.Color.blue(edgeCircleColor)) / 255f;
                 edgeAttach.setColorFilter(edgeLuma < 0.5f ? 0xffffffff : 0xff1f1f1f, PorterDuff.Mode.MULTIPLY);
-                android.graphics.drawable.GradientDrawable attachBg = new android.graphics.drawable.GradientDrawable();
-                attachBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-                attachBg.setColor(edgeCircleColor);
-                edgeAttach.setBackground(attachBg);
+                if (edgeIosGlass) {
+                    edgeAttach.setBackground(parentFragment.getGlassHintFactory()
+                            .create(edgeAttach,
+                                    org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl.bottomPanelChatActivity(resourcesProvider))
+                            .setRadius(dp(22)));
+                } else {
+                    android.graphics.drawable.GradientDrawable attachBg = new android.graphics.drawable.GradientDrawable();
+                    attachBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+                    attachBg.setColor(edgeCircleColor);
+                    edgeAttach.setBackground(attachBg);
+                }
                 edgeAttach.setOnClickListener(v -> delegate.didPressAttachButton());
                 textFieldContainer.addView(edgeAttach, LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT,
                         Gravity.BOTTOM | Gravity.LEFT, 0, 0, 0, 0));
