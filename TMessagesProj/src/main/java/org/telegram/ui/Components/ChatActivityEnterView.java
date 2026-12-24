@@ -19405,11 +19405,15 @@ public class ChatActivityEnterView extends FrameLayout implements
             if (deleteRichDraftButton != null) {
                 ((MarginLayoutParams) deleteRichDraftButton.getLayoutParams()).leftMargin = dp(10) + (botCommandsMenuButton == null ? 0 : botCommandsMenuButton.getMeasuredWidth());
             }
+            // In iOS mode the smiley moved to the right, so the text no longer needs its old
+            // 57 dp left slot. The bot button itself starts at 8 dp, leaving an 8 dp gap here.
+            final int edgeTextLeft = ((org.telegram.messenger.EdgeConfig.iosPanel() ? dp(16) : dp(57))
+                    + (botCommandsMenuButton == null ? 0 : botCommandsMenuButton.getMeasuredWidth()));
             if (messageEditText != null) {
-                ((MarginLayoutParams) messageEditText.getLayoutParams()).leftMargin = dp(57) + (botCommandsMenuButton == null ? 0 : botCommandsMenuButton.getMeasuredWidth());
+                ((MarginLayoutParams) messageEditText.getLayoutParams()).leftMargin = edgeTextLeft;
             }
             if (richDraftPreview != null) {
-                ((MarginLayoutParams) richDraftPreview.getLayoutParams()).leftMargin = dp(57) + (botCommandsMenuButton == null ? 0 : botCommandsMenuButton.getMeasuredWidth());
+                ((MarginLayoutParams) richDraftPreview.getLayoutParams()).leftMargin = edgeTextLeft;
             }
         } else if (senderSelectView != null && senderSelectView.getVisibility() == View.VISIBLE) {
             int width = senderSelectView.getLayoutParams().width, height = senderSelectView.getLayoutParams().height;
