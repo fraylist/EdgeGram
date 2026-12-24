@@ -191,11 +191,13 @@ public class EdgeGlassPreviewView extends View {
         paint.setAlpha((int) (Color.alpha(panelColor) * glassAlpha));
         canvas.drawCircle(attachCx, fieldTop + attachRadius, attachRadius, paint);
         paint.setAlpha(255);
-        stroke.setStyle(Paint.Style.STROKE);
-        stroke.setStrokeWidth(dp(1));
-        stroke.setColor(0xFFFFFFFF);
-        stroke.setAlpha(highlightAlpha(dark));
-        canvas.drawCircle(attachCx, fieldTop + attachRadius, attachRadius - dp(0.5f), stroke);
+        if (EdgeConfig.glassStroke()) {
+            stroke.setStyle(Paint.Style.STROKE);
+            stroke.setStrokeWidth(dp(1));
+            stroke.setColor(0xFFFFFFFF);
+            stroke.setAlpha(highlightAlpha(dark));
+            canvas.drawCircle(attachCx, fieldTop + attachRadius, attachRadius - dp(0.5f), stroke);
+        }
 
         small.setTextSize(dp(12));
         small.setColor(secondary);
@@ -209,9 +211,13 @@ public class EdgeGlassPreviewView extends View {
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(dark ? 0xFF3DA7FF : 0xFF5AB0FF);
         canvas.drawCircle(micCx, fieldTop + attachRadius, attachRadius, paint);
-        stroke.setColor(0xFFFFFFFF);
-        stroke.setAlpha(Math.min(255, highlightAlpha(dark) + 40));
-        canvas.drawCircle(micCx, fieldTop + attachRadius, attachRadius - dp(0.5f), stroke);
+        if (EdgeConfig.glassStroke()) {
+            stroke.setStyle(Paint.Style.STROKE);
+            stroke.setStrokeWidth(dp(1));
+            stroke.setColor(0xFFFFFFFF);
+            stroke.setAlpha(Math.min(255, highlightAlpha(dark) + 40));
+            canvas.drawCircle(micCx, fieldTop + attachRadius, attachRadius - dp(0.5f), stroke);
+        }
 
         canvas.restoreToCount(saved);
     }

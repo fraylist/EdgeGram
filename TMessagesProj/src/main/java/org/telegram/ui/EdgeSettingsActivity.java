@@ -1310,8 +1310,8 @@ public class EdgeSettingsActivity extends UniversalFragment {
 
         items.add(UItem.asHeader(t("EdgeGram Glass", "Стекло EdgeGram")));
         items.add(check(ID_GLASS_ENHANCED, t("Stronger glass", "Более выраженное стекло"),
-                t("More transparent panels, stronger blur and a brighter rim over Telegram's glass",
-                        "Прозрачнее панели, сильнее размытие и ярче блик поверх стекла Telegram"),
+                t("More transparent panels, adjustable blur and a brighter rim over Telegram's glass",
+                        "Прозрачнее панели, настраиваемое размытие и ярче блик поверх стекла Telegram"),
                 EdgeConfig.glassEnhanced()));
         if (EdgeConfig.glassEnhanced()) {
             if (glassPreview == null) {
@@ -1321,7 +1321,7 @@ public class EdgeSettingsActivity extends UniversalFragment {
             glassPreview.invalidate();
             items.add(UItem.asCustomShadow(glassPreview, 238));
             items.add(UItem.asShadow(t("Tap the preview to change the preset. Lower opacity lets more wallpaper through; more blur softens the background; more highlight brightens the rim.",
-                    "Нажмите на превью, чтобы сменить пресет. Меньше плотность — сильнее видны обои; больше размытие — мягче фон; больше блик — ярче светлая кайма.")));
+                    "Нажмите на превью, чтобы сменить пресет. Чем ниже плотность, тем сильнее видны обои; больше размытие — мягче фон; больше блик — ярче светлая кайма.")));
             items.add(UItem.asButton(ID_GLASS_PRESET, t("Glass preset", "Пресет стекла"), glassPresetLabel()));
             items.add(UItem.asButton(ID_GLASS_OPACITY, t("Glass opacity", "Плотность стекла"),
                     EdgeConfig.glassOpacityPercent() + "%"));
