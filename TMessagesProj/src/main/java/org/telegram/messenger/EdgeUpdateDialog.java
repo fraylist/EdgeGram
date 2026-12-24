@@ -58,6 +58,7 @@ public class EdgeUpdateDialog {
     private TextView etaView;
     private volatile boolean cancelled;
     private boolean downloading;
+    private boolean forceRetryNextLaunch;
     private File downloadedFile;
     private volatile HttpURLConnection activeConnection;
     private final Application.ActivityLifecycleCallbacks lifecycleCallbacks;
@@ -111,7 +112,7 @@ public class EdgeUpdateDialog {
             if (downloading && !cancelled) {
                 cancelled = true;
             }
-            if (!cancelled) {
+            if (!cancelled && !forceRetryNextLaunch) {
                 EdgeConfig.setString("lastUpdateCheck", String.valueOf(System.currentTimeMillis()));
             }
             try {
@@ -718,6 +719,7 @@ public class EdgeUpdateDialog {
                 EdgeUpdater.install(activity.getApplicationContext(), downloadedFile);
             }
             if (forced) {
+                forceRetryNextLaunch = true;
                 EdgeConfig.setString("lastUpdateCheck", "");
             }
             dialog.dismiss();

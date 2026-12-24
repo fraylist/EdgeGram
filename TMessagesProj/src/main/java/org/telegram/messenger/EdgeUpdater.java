@@ -14,12 +14,14 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.ArrayList;
 
 /** Over-the-air updates: a small JSON on the server, then a normal APK install. */
 public class EdgeUpdater {
 
     public static final String DEFAULT_URL = "https://raw.githubusercontent.com/fraylist/EdgeGram/main/latest.json";
     private static boolean checking;
+    private static final ArrayList<Callback> pendingCallbacks = new ArrayList<>();
 
     public static class Info {
         public int versionCode;
@@ -53,7 +55,13 @@ public class EdgeUpdater {
     }
 
     public static void check(Context context, Callback callback) {
-        if (context == null || checking) {
+        if (context == null) {
+            return;
+        }
+        if (checking) {
+            if (callback != null) {
+                pendingCallbacks.add(callback);
+            }
             return;
         }
         checking = true;
@@ -69,8 +77,22 @@ public class EdgeUpdater {
             final int current = currentVersionCode(appContext);
             AndroidUtilities.runOnUIThread(() -> {
                 checking = false;
-                if (callback != null) {
-                    callback.onResult(result, result == null || result.versionCode <= current);
+                final ArrayList<Callback> queued = new ArrayList<>(pendingCallbacks);
+                pendingCallbacks.clear();
+                final boolean upToDate = result == null || result.versionCode <= current;
+                try {
+                    if (callback != null) {
+                        callback.onResult(result, upToDate);
+                    }
+                } catch (Throwable e) {
+                    FileLog.e(e);
+                }
+                for (Callback queuedCallback : queued) {
+                    try {
+                        queuedCallback.onResult(result, upToDate);
+                    } catch (Throwable e) {
+                        FileLog.e(e);
+                    }
                 }
             });
         }, "edge-updater").start();
