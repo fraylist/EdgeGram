@@ -162,7 +162,6 @@ public class EdgeSettingsActivity extends UniversalFragment {
     private EdgeStickerPreviewView stickerPreview;
     private EdgeGlassPreviewView glassPreview;
     private final Paint glassCardFill = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint glassCardStroke = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path glassCardPath = new Path();
     private final float[] glassCardRadii = new float[8];
 
@@ -224,14 +223,6 @@ public class EdgeSettingsActivity extends UniversalFragment {
         glassCardFill.setColor(base);
         glassCardFill.setAlpha(Math.round(Color.alpha(base) * (EdgeConfig.glassOpacityPercent() / 100f) * alpha));
         canvas.drawPath(glassCardPath, glassCardFill);
-
-        final boolean dark = org.telegram.ui.ActionBar.Theme.isCurrentThemeDark();
-        final int highlight = Math.min(210, (dark ? 24 : 48) + EdgeConfig.glassHighlightPercent() * 155 / 100);
-        glassCardStroke.setStyle(Paint.Style.STROKE);
-        glassCardStroke.setStrokeWidth(AndroidUtilities.dp(1));
-        glassCardStroke.setColor(0xFFFFFFFF);
-        glassCardStroke.setAlpha(Math.round(highlight * alpha));
-        canvas.drawPath(glassCardPath, glassCardStroke);
     }
 
     @Override
@@ -722,8 +713,6 @@ public class EdgeSettingsActivity extends UniversalFragment {
             if (EdgeConfig.glassEnhanced()) {
                 final int alpha = Math.round(Color.alpha(cardColor) * EdgeConfig.glassOpacityPercent() / 100f);
                 bg.setColor(Color.argb(alpha, Color.red(cardColor), Color.green(cardColor), Color.blue(cardColor)));
-                final int highlight = Math.min(210, (dark ? 24 : 48) + EdgeConfig.glassHighlightPercent() * 155 / 100);
-                bg.setStroke(AndroidUtilities.dp(1), Color.argb(highlight, 255, 255, 255));
             } else {
                 bg.setColor(cardColor);
             }
