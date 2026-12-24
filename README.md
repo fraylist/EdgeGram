@@ -73,15 +73,17 @@ Install: download the APK → allow installs from unknown sources → open EdgeG
 
 And underneath it all is **Telegram 13.4.6**: multiple accounts, private and group chats, channels, folders, secret chats, bots, media, stickers, calls and the rest of the messenger you already know.
 
-## Release notes — build 33
+<!-- RELEASE_NOTES_START -->
+## Release notes — 13.4.6 build 33
 
-- 🎙 **Transcription button on voice messages.** Accounts without Premium get a `→A` button in voice bubbles. Tap it and the transcript opens right in the bubble; tap again to collapse it. Off by default: enable it in **Settings → EdgeGram → Tools → Transcription button on voice**, and set up a speech API key (Groq or any OpenAI-compatible service).
-- 👻 **Ghost per chat.** Pick chats in **Ghost mode → Ghost in selected chats** and your read receipts and "typing" status are never sent there — independently of the global switches, even after you reply. Secret chats are excluded.
-- 🔗 **FAQ tiles work again.** The "Channel" and "Chat" tiles at the top of the FAQ open the EdgeGram channel and chat inside the app.
-- 📱 **iOS-style input panel in groups.** Text now starts right after the "Send as…" avatar, the same as in private chats.
-- 🛡 **No endless spinner on deleted media.** If media wasn't saved before the message was deleted, a clear notice is shown instead.
+- Voice transcription button: accounts without Premium get the «→A» button on voice messages — the text opens right in the bubble. EdgeGram → Tools → Transcription button (off by default)
+- Per-chat ghost: in the selected chats your read receipts and typing status are never sent. Ghost mode → Ghost in selected chats
+- Fixed the Channel and Chat tiles at the top of the FAQ: they open the channel and the chat inside the app again
+- iOS input panel: in groups the text now starts right after the «Send as…» avatar, like in private chats
+- Deleted media: if the media was not saved before the message was deleted, a clear message is shown instead of an endless loading loop
 
 Older builds: [all releases](https://github.com/fraylist/EdgeGram/releases) and the [in-app changelog](docs/CHANGELOG.md).
+<!-- RELEASE_NOTES_END -->
 
 ## Install
 

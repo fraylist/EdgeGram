@@ -2317,7 +2317,10 @@ public class EdgeSettingsActivity extends UniversalFragment {
                     if (ctx == null) {
                         return;
                     }
-                    if (info != null && !upToDate) {
+                    if (info == null) {
+                        android.widget.Toast.makeText(ctx, t("Could not check for updates", "Не удалось проверить обновления"),
+                                android.widget.Toast.LENGTH_SHORT).show();
+                    } else if (!upToDate) {
                         EdgeUpdater.showDialog(getParentActivity(), info);
                     } else {
                         android.widget.Toast.makeText(ctx, t("You are on the latest version", "У вас последняя версия"),

@@ -19,6 +19,7 @@ import java.net.URL;
 public class EdgeUpdater {
 
     public static final String DEFAULT_URL = "https://raw.githubusercontent.com/fraylist/EdgeGram/main/latest.json";
+    private static boolean checking;
 
     public static class Info {
         public int versionCode;
@@ -52,9 +53,10 @@ public class EdgeUpdater {
     }
 
     public static void check(Context context, Callback callback) {
-        if (context == null) {
+        if (context == null || checking) {
             return;
         }
+        checking = true;
         final Context appContext = context.getApplicationContext();
         new Thread(() -> {
             Info info = null;
@@ -66,6 +68,7 @@ public class EdgeUpdater {
             final Info result = info;
             final int current = currentVersionCode(appContext);
             AndroidUtilities.runOnUIThread(() -> {
+                checking = false;
                 if (callback != null) {
                     callback.onResult(result, result == null || result.versionCode <= current);
                 }
@@ -158,15 +161,7 @@ public class EdgeUpdater {
         if (activity == null || info == null) {
             return;
         }
-        final boolean forced = info.isForced(currentVersionCode(activity));
-        final org.telegram.ui.ActionBar.AlertDialog.Builder builder = new org.telegram.ui.ActionBar.AlertDialog.Builder(activity);
-        builder.setTitle(EdgeConfig.tr("Update ", "Обновление ") + info.versionName);
-        builder.setMessage(info.changelog);
-        builder.setPositiveButton(EdgeConfig.tr("Update", "Обновить"), (d, w) -> downloadAndInstall(activity, info));
-        if (!forced) {
-            builder.setNegativeButton(EdgeConfig.tr("Later", "Позже"), null);
-        }
-        builder.show();
+        EdgeUpdateDialog.show(activity, info);
     }
 
     public static void downloadAndInstall(Context context, Info info) {
@@ -293,7 +288,7 @@ public class EdgeUpdater {
         }, "edge-update-download").start();
     }
 
-    private static String sha256Of(File file) {
+    static String sha256Of(File file) {
         try (java.io.FileInputStream is = new java.io.FileInputStream(file)) {
             final java.security.MessageDigest digest = java.security.MessageDigest.getInstance("SHA-256");
             final byte[] buffer = new byte[8192];
@@ -312,7 +307,7 @@ public class EdgeUpdater {
         }
     }
 
-    private static void install(Context context, File apk) {
+    static void install(Context context, File apk) {
         try {
             if (Build.VERSION.SDK_INT >= 26 && !context.getPackageManager().canRequestPackageInstalls()) {
                 final Intent settings = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES);

@@ -24,6 +24,9 @@ jobs:
           submodules: recursive
           fetch-depth: 1
 
+      - name: Check release notes sync
+        run: python3 Tools/sync_release_notes.py --check
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -93,6 +96,9 @@ jobs:
         with:
           submodules: recursive
           fetch-depth: 1
+
+      - name: Check release notes sync
+        run: python3 Tools/sync_release_notes.py --check
 
       - uses: actions/setup-java@v4
         with:
@@ -167,6 +173,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 1
+
+      - name: Check release notes sync
+        run: python3 Tools/sync_release_notes.py --check
 
       - uses: actions/download-artifact@v4
         with:
@@ -251,10 +260,11 @@ jobs:
           python3 - "$VERSION_CODE" "$TAG" "$ARM_NAME" "$ARM_SHA" "$UNI_NAME" "$UNI_SHA" <<'PY'
           import json, pathlib, sys
           code, tag, arm_name, arm_sha, uni_name, uni_sha = sys.argv[1:7]
-          changelog = ""
-          p = pathlib.Path("docs/CHANGELOG.md")
-          if p.exists():
-              changelog = p.read_text(encoding="utf-8").strip()
+          releases = json.loads(pathlib.Path("docs/release-notes.json").read_text(encoding="utf-8"))["releases"]
+          latest = releases[0]
+          if int(latest["versionCode"]) != int(code):
+              raise SystemExit("docs/release-notes.json: the newest versionCode does not match this release")
+          changelog = "\n".join("• " + bullet for bullet in latest["ru"])
           base = "https://github.com/fraylist/EdgeGram/releases/download/" + tag + "/"
           data = {
               "versionCode": int(code),

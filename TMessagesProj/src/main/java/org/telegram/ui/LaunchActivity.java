@@ -7258,8 +7258,10 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         if (now - last < 24L * 60L * 60L * 1000L) {
             return;
         }
-        org.telegram.messenger.EdgeConfig.setString("lastUpdateCheck", String.valueOf(now));
         org.telegram.messenger.EdgeUpdater.check(this, (info, upToDate) -> {
+            if (info != null && upToDate) {
+                org.telegram.messenger.EdgeConfig.setString("lastUpdateCheck", String.valueOf(now));
+            }
             if (info != null && !upToDate) {
                 org.telegram.messenger.EdgeUpdater.showDialog(LaunchActivity.this, info);
             }
