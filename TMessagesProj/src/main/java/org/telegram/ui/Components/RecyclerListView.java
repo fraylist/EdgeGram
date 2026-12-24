@@ -3391,8 +3391,6 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     private boolean bitmapSectionsDrawBackground;
     private SectionsDrawingMode bitmapSectionsDrawingMode = SectionsDrawingMode.OPTIMIZED_BACKGROUND;
     private int bitmapSectionsBackgroundColorKey = Theme.key_windowBackgroundGray;
-    private boolean sectionsBackgroundColorOverrideSet;
-    private int sectionsBackgroundColorOverride;
 
     public enum SectionsDrawingMode {
         // Full background, then section rectangles.
@@ -3457,23 +3455,6 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
                 setVisibility(VISIBLE);
             }
         }
-    }
-
-    /** Lets a screen draw its own wallpaper under the sections; null colour removes the override. */
-    public void setSectionsBackgroundColorOverride(int color) {
-        sectionsBackgroundColorOverrideSet = true;
-        sectionsBackgroundColorOverride = color;
-        invalidateItemDecorations();
-        invalidate();
-    }
-
-    public void clearSectionsBackgroundColorOverride() {
-        if (!sectionsBackgroundColorOverrideSet) {
-            return;
-        }
-        sectionsBackgroundColorOverrideSet = false;
-        invalidateItemDecorations();
-        invalidate();
     }
 
     public void setSectionsDrawingMode(@NonNull SectionsDrawingMode drawingMode) {
@@ -3640,9 +3621,6 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     }
 
     int getSectionsBackgroundColorForDecoration() {
-        if (sectionsBackgroundColorOverrideSet) {
-            return sectionsBackgroundColorOverride;
-        }
         return ColorUtils.setAlphaComponent(Theme.getColor(bitmapSectionsBackgroundColorKey, resourcesProvider), 0xFF);
     }
 
