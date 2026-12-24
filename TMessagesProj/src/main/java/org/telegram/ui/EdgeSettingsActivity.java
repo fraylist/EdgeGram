@@ -4,6 +4,8 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
 import android.view.MotionEvent;
 import android.view.View;
 
@@ -17,6 +19,7 @@ import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.Components.IconBackgroundColors;
 import org.telegram.ui.Components.EdgePreviewView;
 import org.telegram.ui.Components.EdgeGlassPreviewView;
+import org.telegram.ui.Components.EdgeGlassMenuBackdropView;
 import org.telegram.ui.Components.EdgeStickerPreviewView;
 import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.UItem;
@@ -158,6 +161,10 @@ public class EdgeSettingsActivity extends UniversalFragment {
     private EdgePreviewView listPreview;
     private EdgeStickerPreviewView stickerPreview;
     private EdgeGlassPreviewView glassPreview;
+    private final Paint glassCardFill = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint glassCardStroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path glassCardPath = new Path();
+    private final float[] glassCardRadii = new float[8];
 
     public EdgeSettingsActivity() {
         this(PAGE_MAIN);
@@ -183,7 +190,48 @@ public class EdgeSettingsActivity extends UniversalFragment {
         fragmentView = super.createView(context);
         listView.setSections();
         listView.setSectionsDrawBackground(true);
+        applyEdgeGlassMenu();
         return fragmentView;
+    }
+
+    /** EdgeGram Glass: the whole Edge menu sits on a soft wallpaper and its section cards become glass panes. */
+    private void applyEdgeGlassMenu() {
+        if (!EdgeConfig.glassEnhanced() || contentView == null || listView == null) {
+            return;
+        }
+        final EdgeGlassMenuBackdropView backdrop = new EdgeGlassMenuBackdropView(contentView.getContext());
+        contentView.addView(backdrop, 0, new android.widget.FrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+        listView.setBackground(null);
+        listView.setSectionsBackgroundColorOverride(Color.TRANSPARENT);
+        listView.setSectionsBackgroundDrawer(this::drawEdgeGlassCard);
+    }
+
+    private void drawEdgeGlassCard(Canvas canvas, RectF rect, float topRadius, float bottomRadius, float alpha) {
+        if (canvas == null || rect == null) {
+            return;
+        }
+        glassCardRadii[0] = glassCardRadii[1] = topRadius;
+        glassCardRadii[2] = glassCardRadii[3] = topRadius;
+        glassCardRadii[4] = glassCardRadii[5] = bottomRadius;
+        glassCardRadii[6] = glassCardRadii[7] = bottomRadius;
+        glassCardPath.reset();
+        glassCardPath.addRoundRect(rect, glassCardRadii, Path.Direction.CW);
+
+        final int base = org.telegram.ui.ActionBar.Theme.getColor(
+                org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhite);
+        glassCardFill.setStyle(Paint.Style.FILL);
+        glassCardFill.setColor(base);
+        glassCardFill.setAlpha(Math.round(Color.alpha(base) * (EdgeConfig.glassOpacityPercent() / 100f) * alpha));
+        canvas.drawPath(glassCardPath, glassCardFill);
+
+        final boolean dark = org.telegram.ui.ActionBar.Theme.isCurrentThemeDark();
+        final int highlight = Math.min(210, (dark ? 24 : 48) + EdgeConfig.glassHighlightPercent() * 155 / 100);
+        glassCardStroke.setStyle(Paint.Style.STROKE);
+        glassCardStroke.setStrokeWidth(AndroidUtilities.dp(1));
+        glassCardStroke.setColor(0xFFFFFFFF);
+        glassCardStroke.setAlpha(Math.round(highlight * alpha));
+        canvas.drawPath(glassCardPath, glassCardStroke);
     }
 
     @Override
@@ -605,34 +653,27 @@ public class EdgeSettingsActivity extends UniversalFragment {
         if (ctx == null) {
             return;
         }
+        final boolean dark = org.telegram.ui.ActionBar.Theme.isCurrentThemeDark();
+        int hintColor = org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhiteGrayText2);
+        int textColor = org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhiteBlackText);
+        int iconColor = hintColor;
+        if (hintColor == 0) {
+            hintColor = dark ? 0xFF8A97A3 : 0xFF7A848E;
+        }
+        if (textColor == 0) {
+            textColor = dark ? 0xFFFFFFFF : 0xFF000000;
+        }
+        if (iconColor == 0) {
+            iconColor = hintColor;
+        }
+        int cardColor = org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhite);
+        if (cardColor == 0) {
+            cardColor = dark ? 0xFF1C1F24 : 0xFFFFFFFF;
+        }
         if (settingsSearch == null) {
-            // same look as Telegram's own settings rows: card background, muted icon and placeholder
-            final boolean dark = org.telegram.ui.ActionBar.Theme.isCurrentThemeDark();
-            int hintColor = org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhiteGrayText2);
-            int textColor = org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhiteBlackText);
-            int iconColor = hintColor;
-            if (hintColor == 0) {
-                hintColor = dark ? 0xFF8A97A3 : 0xFF7A848E;
-            }
-            if (textColor == 0) {
-                textColor = dark ? 0xFFFFFFFF : 0xFF000000;
-            }
-            if (iconColor == 0) {
-                iconColor = hintColor;
-            }
-            final android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-            bg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
-            bg.setCornerRadius(AndroidUtilities.dp(18));
-            int cardColor = org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhite);
-            if (cardColor == 0) {
-                cardColor = dark ? 0xFF1C1F24 : 0xFFFFFFFF;
-            }
-            bg.setColor(cardColor);
-
             final android.widget.LinearLayout box = new android.widget.LinearLayout(ctx);
             box.setOrientation(android.widget.LinearLayout.HORIZONTAL);
             box.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            box.setBackground(bg);
             box.setPadding(AndroidUtilities.dp(14), 0, AndroidUtilities.dp(14), 0);
 
             final android.widget.ImageView icon = new android.widget.ImageView(ctx);
@@ -673,6 +714,26 @@ public class EdgeSettingsActivity extends UniversalFragment {
                     }
                 }
             });
+        }
+        if (settingsSearchHolder != null) {
+            final android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+            bg.setCornerRadius(AndroidUtilities.dp(18));
+            if (EdgeConfig.glassEnhanced()) {
+                final int alpha = Math.round(Color.alpha(cardColor) * EdgeConfig.glassOpacityPercent() / 100f);
+                bg.setColor(Color.argb(alpha, Color.red(cardColor), Color.green(cardColor), Color.blue(cardColor)));
+                final int highlight = Math.min(210, (dark ? 24 : 48) + EdgeConfig.glassHighlightPercent() * 155 / 100);
+                bg.setStroke(AndroidUtilities.dp(1), Color.argb(highlight, 255, 255, 255));
+            } else {
+                bg.setColor(cardColor);
+            }
+            settingsSearchHolder.setBackground(bg);
+            settingsSearch.setTextColor(textColor);
+            settingsSearch.setHintTextColor(hintColor);
+            if (settingsSearchHolder.getChildCount() > 0
+                    && settingsSearchHolder.getChildAt(0) instanceof android.widget.ImageView) {
+                ((android.widget.ImageView) settingsSearchHolder.getChildAt(0)).setColorFilter(iconColor);
+            }
         }
         items.add(UItem.asCustom(settingsSearchHolder, 62));
         items.add(UItem.asShadow(null));
@@ -1260,7 +1321,7 @@ public class EdgeSettingsActivity extends UniversalFragment {
         }
         chatPreview.invalidate();
         items.add(UItem.asHeader(t("Preview", "Превью")));
-        items.add(UItem.asCustomShadow(chatPreview, 186));
+        items.add(UItem.asCustom(chatPreview, 186));
         items.add(UItem.asHeader(t("Deleted messages", "Удалённые сообщения")));
         items.add(check(ID_DIM, t("Semi-transparent deleted", "Полупрозрачные удалёнки"),
                 t("Deleted messages are dimmed", "Удалённые сообщения затемняются"), EdgeConfig.dimDeleted()));
@@ -1425,7 +1486,7 @@ public class EdgeSettingsActivity extends UniversalFragment {
         }
         listPreview.invalidate();
         items.add(UItem.asHeader(t("Chat list preview", "Превью списка чатов")));
-        items.add(UItem.asCustomShadow(listPreview, 80));
+        items.add(UItem.asCustom(listPreview, 80));
         items.add(UItem.asShadow(t("This is how your chat list looks with the current settings.", "Так выглядит ваш список чатов с текущими настройками.")));
         items.add(UItem.asHeader(t("Privacy", "Приватность")));
         items.add(check(ID_PIN_SCRAMBLE, t("Shuffle PIN keypad", "Перемешивать цифры PIN"),
