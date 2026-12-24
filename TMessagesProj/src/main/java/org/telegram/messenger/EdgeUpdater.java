@@ -48,7 +48,12 @@ public class EdgeUpdater {
 
     public static int currentVersionCode(Context context) {
         try {
-            return (int) context.getPackageManager().getPackageInfo(context.getPackageName(), 0).getLongVersionCode();
+            final android.content.pm.PackageInfo info = context.getPackageManager()
+                    .getPackageInfo(context.getPackageName(), 0);
+            if (Build.VERSION.SDK_INT >= 28) {
+                return (int) info.getLongVersionCode();
+            }
+            return info.versionCode;
         } catch (Throwable e) {
             return 0;
         }
@@ -108,6 +113,12 @@ public class EdgeUpdater {
     }
 
     private static String pickHash(JSONObject json, String chosenUrl, String arm64Url, String universalUrl) {
+        if (chosenUrl != null && chosenUrl.equals(json.optString("url", ""))) {
+            final String singleHash = json.optString("sha256", "");
+            if (!singleHash.isEmpty()) {
+                return singleHash;
+            }
+        }
         final String[] keys = new String[]{"arm64", "universal"};
         for (String key : keys) {
             final Object value = json.opt(key);
@@ -243,7 +254,8 @@ public class EdgeUpdater {
                 connection.setConnectTimeout(15000);
                 connection.setReadTimeout(30000);
                 connection.setRequestProperty("User-Agent", "EdgeGram");
-                final long total = connection.getContentLengthLong();
+                final long total = Build.VERSION.SDK_INT >= 24
+                        ? connection.getContentLengthLong() : connection.getContentLength();
                 long written = 0;
                 int lastPercent = -1;
                 try (InputStream is = connection.getInputStream(); FileOutputStream os = new FileOutputStream(target)) {

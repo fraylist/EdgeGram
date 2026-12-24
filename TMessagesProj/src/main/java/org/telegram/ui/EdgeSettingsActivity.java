@@ -871,7 +871,7 @@ public class EdgeSettingsActivity extends UniversalFragment {
             labels[i] = values[i] + "%";
         }
         final AlertDialog.Builder dialog = new AlertDialog.Builder(getParentActivity());
-        dialog.setTitle(t("Glass opacity", "Прозрачность стекла"));
+        dialog.setTitle(t("Glass opacity", "Плотность стекла"));
         dialog.setItems(labels, (d, which) -> {
             EdgeConfig.setGlassOpacityPercent(values[which]);
             afterGlassChange();
@@ -1321,17 +1321,17 @@ public class EdgeSettingsActivity extends UniversalFragment {
             glassPreview.invalidate();
             items.add(UItem.asCustomShadow(glassPreview, 238));
             items.add(UItem.asShadow(t("Tap the preview to change the preset. Lower opacity lets more wallpaper through; more blur softens the background; more highlight brightens the rim.",
-                    "Нажмите на превью, чтобы сменить пресет. Меньше прозрачность — сильнее видны обои; больше размытие — мягче фон; больше блик — ярче светлая кайма.")));
+                    "Нажмите на превью, чтобы сменить пресет. Меньше плотность — сильнее видны обои; больше размытие — мягче фон; больше блик — ярче светлая кайма.")));
             items.add(UItem.asButton(ID_GLASS_PRESET, t("Glass preset", "Пресет стекла"), glassPresetLabel()));
-            items.add(UItem.asButton(ID_GLASS_OPACITY, t("Glass opacity", "Прозрачность стекла"),
+            items.add(UItem.asButton(ID_GLASS_OPACITY, t("Glass opacity", "Плотность стекла"),
                     EdgeConfig.glassOpacityPercent() + "%"));
             items.add(UItem.asButton(ID_GLASS_BLUR, t("Glass blur", "Размытие стекла"),
                     EdgeConfig.glassBlurDp() + " dp"));
             items.add(UItem.asButton(ID_GLASS_HIGHLIGHT, t("Glass highlight", "Блик стекла"),
                     EdgeConfig.glassHighlightPercent() + "%"));
             items.add(check(ID_GLASS_BUBBLES, t("Glass message bubbles", "Стеклянные пузыри сообщений"),
-                    t("Text bubbles become translucent and let the wallpaper show through",
-                            "Текстовые пузыри становятся полупрозрачными, видно обои"),
+                    t("Message bubbles become translucent and let the wallpaper show through",
+                            "Пузыри сообщений становятся полупрозрачными, видно обои"),
                     EdgeConfig.glassBubbles()));
             items.add(UItem.asShadow(t("Changes to blur apply after restarting the app", "Изменения размытия применятся после перезапуска приложения")));
         }

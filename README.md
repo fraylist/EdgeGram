@@ -6,7 +6,7 @@
   <p>
     <a href="https://github.com/fraylist/EdgeGram/releases/latest"><img src="https://img.shields.io/badge/Download-latest%20release-38bdf8?style=for-the-badge&logo=android&logoColor=white" alt="Download the latest release"></a>
     &nbsp;
-    <a href="https://github.com/fraylist/EdgeGram/releases/latest"><img src="https://img.shields.io/badge/What%27s%20new-build%2033-0f172a?style=for-the-badge" alt="What's new in build 33"></a>
+    <a href="https://github.com/fraylist/EdgeGram/releases/latest"><img src="https://img.shields.io/badge/Release%20notes-0f172a?style=for-the-badge" alt="Release notes"></a>
     &nbsp;
     <a href="https://t.me/EdgeGramOriginal"><img src="https://img.shields.io/badge/Telegram-EdgeGramOriginal-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="EdgeGram on Telegram"></a>
   </p>
@@ -33,7 +33,7 @@ The package is `org.telegram.messenger.edgegram`, so it installs **alongside** o
 
 ## Download
 
-Current release: **[v13.4.6-build33](https://github.com/fraylist/EdgeGram/releases/latest)** · [all releases](https://github.com/fraylist/EdgeGram/releases)
+Current release: **[latest release on GitHub](https://github.com/fraylist/EdgeGram/releases/latest)** · [all releases](https://github.com/fraylist/EdgeGram/releases)
 
 | **arm64** · modern phones | **universal** · older 32-bit phones |
 | :---: | :---: |

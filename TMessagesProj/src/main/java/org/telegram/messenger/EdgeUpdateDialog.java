@@ -497,6 +497,7 @@ public class EdgeUpdateDialog {
         new Thread(() -> {
             FileOutputStream os = null;
             HttpURLConnection connection = null;
+            File target = null;
             try {
                 final File dir = new File(appContext.getFilesDir(), "cache/updates");
                 if (!dir.exists()) {
@@ -508,14 +509,15 @@ public class EdgeUpdateDialog {
                         old.delete();
                     }
                 }
-                final File target = new File(dir, "EdgeGram-update-" + System.nanoTime() + ".apk");
+                target = new File(dir, "EdgeGram-update-" + System.nanoTime() + ".apk");
                 downloadedFile = target;
                 connection = (HttpURLConnection) new URL(info.url).openConnection();
                 activeConnection = connection;
                 connection.setConnectTimeout(15000);
                 connection.setReadTimeout(30000);
                 connection.setRequestProperty("User-Agent", "EdgeGram");
-                final long total = connection.getContentLengthLong();
+                final long total = Build.VERSION.SDK_INT >= 24
+                        ? connection.getContentLengthLong() : connection.getContentLength();
                 final long started = System.currentTimeMillis();
                 long written = 0;
                 int lastPercent = -1;
@@ -584,6 +586,9 @@ public class EdgeUpdateDialog {
                         os.close();
                     } catch (Throwable ignore) {
                     }
+                }
+                if (target != null) {
+                    target.delete();
                 }
                 if (activeConnection == connection) {
                     activeConnection = null;

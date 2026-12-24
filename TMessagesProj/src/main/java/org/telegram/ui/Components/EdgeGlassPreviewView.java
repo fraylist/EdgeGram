@@ -136,7 +136,7 @@ public class EdgeGlassPreviewView extends View {
         final float headerLeft = pad + sidePad;
         final float headerRight = w - pad - sidePad;
         r.set(headerLeft, headerTop, headerRight, headerTop + headerHeight);
-        glassRect(canvas, r, headerHeight / 2f, panelColor, glassAlpha, true, dark);
+        glassRect(canvas, r, headerHeight / 2f, panelColor, glassAlpha, EdgeConfig.glassStroke(), dark);
 
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(dark ? 0xFF5AA9FF : 0xFF4A9BFF);
@@ -160,7 +160,8 @@ public class EdgeGlassPreviewView extends View {
         float inWidth = Math.min(w * 0.64f, inTextWidth + dp(20));
         r.set(pad + sidePad, msgTop, pad + sidePad + inWidth, msgTop + msgHeight);
         final int inBubble = color(Theme.key_chat_inBubble, dark ? 0xFF25354A : 0xFFEAF3FF);
-        glassRect(canvas, r, radius, inBubble, (bubbles && EdgeConfig.glassEnhanced()) ? opacity : 1f, bubbles && EdgeConfig.glassEnhanced(), dark);
+        glassRect(canvas, r, radius, inBubble, (bubbles && EdgeConfig.glassEnhanced()) ? opacity : 1f,
+                bubbles && EdgeConfig.glassEnhanced() && EdgeConfig.glassStroke(), dark);
         text.setColor(primary);
         canvas.drawText(inText, r.left + (r.width() - inTextWidth) / 2f, centeredBaseline(text, msgTop + msgHeight / 2f), text);
 
@@ -171,7 +172,8 @@ public class EdgeGlassPreviewView extends View {
         float outWidth = Math.min(w * 0.68f, outTextWidth + dp(20));
         r.set(w - pad - sidePad - outWidth, outTop, w - pad - sidePad, outTop + msgHeight);
         final int outBubble = color(Theme.key_chat_outBubble, dark ? 0xFF2F7EC9 : 0xFFD9ECFF);
-        glassRect(canvas, r, radius, outBubble, (bubbles && EdgeConfig.glassEnhanced()) ? opacity : 1f, bubbles && EdgeConfig.glassEnhanced(), dark);
+        glassRect(canvas, r, radius, outBubble, (bubbles && EdgeConfig.glassEnhanced()) ? opacity : 1f,
+                bubbles && EdgeConfig.glassEnhanced() && EdgeConfig.glassStroke(), dark);
         canvas.drawText(outText, r.left + (r.width() - outTextWidth) / 2f, centeredBaseline(text, outTop + msgHeight / 2f), text);
 
         // input field: attach circle, glass pill, emoji dot and mic circle
@@ -184,7 +186,7 @@ public class EdgeGlassPreviewView extends View {
         final float fieldRight = w - fieldLeft;
         final float micCx = fieldRight + dp(6) + attachRadius;
         r.set(fieldLeft, fieldTop, fieldRight, fieldBottom);
-        glassRect(canvas, r, fieldHeight / 2f, panelColor, glassAlpha, true, dark);
+        glassRect(canvas, r, fieldHeight / 2f, panelColor, glassAlpha, EdgeConfig.glassStroke(), dark);
         paint.setColor(panelColor);
         paint.setAlpha((int) (Color.alpha(panelColor) * glassAlpha));
         canvas.drawCircle(attachCx, fieldTop + attachRadius, attachRadius, paint);

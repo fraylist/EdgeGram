@@ -245,6 +245,12 @@ jobs:
             out/CERTIFICATES.txt
           fail_on_unmatched_files: true
 
+      - name: Upload checksum signature
+        if: env.MINISIGN_KEY != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${GITHUB_REF_NAME}" out/SHA256SUMS.txt.minisig --repo "${GITHUB_REPOSITORY}" --clobber
+
       - name: Update OTA manifest
         run: |
           set -e
