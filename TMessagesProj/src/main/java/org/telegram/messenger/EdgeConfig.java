@@ -201,7 +201,7 @@ public class EdgeConfig {
             setGlassHighlightPercent(90);
         } else if (preset == 2) {
             setGlassOpacityPercent(65);
-            setGlassBlurDp(12);
+            setGlassBlurDp(20);
             setGlassHighlightPercent(50);
         } else {
             setGlassOpacityPercent(55);
@@ -217,7 +217,11 @@ public class EdgeConfig {
 
     /** Multiplier for the bright rim; 60% gives about 1.3x, 100% gives 2x. */
     public static float glassHighlightScale() {
-        return glassEnhanced() ? 0.3f + glassHighlightPercent() / 100f * 1.7f : 1f;
+        if (!glassEnhanced()) {
+            return 1f;
+        }
+        final int percent = glassHighlightPercent();
+        return percent <= 0 ? 0f : 0.3f + percent / 100f * 1.7f;
     }
 
     public static boolean miniSenderAvatar() { return get(MINI_SENDER_AVATAR, false); }

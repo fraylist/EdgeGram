@@ -59,6 +59,16 @@ public class EdgeUpdater {
         }
     }
 
+    public static String currentVersionLabel(Context context) {
+        final int code = currentVersionCode(context);
+        for (EdgeChangelog.Entry entry : EdgeChangelog.ENTRIES) {
+            if (entry.versionCode == code) {
+                return entry.version;
+            }
+        }
+        return code > 0 ? String.valueOf(code) : "";
+    }
+
     public static void check(Context context, Callback callback) {
         if (context == null) {
             return;
@@ -71,6 +81,7 @@ public class EdgeUpdater {
         }
         checking = true;
         final Context appContext = context.getApplicationContext();
+        EdgeLog.info("OTA", "check start source=" + (EdgeConfig.getString("updateUrl", "").isEmpty() ? "github" : "custom"));
         new Thread(() -> {
             Info info = null;
             try {
@@ -85,6 +96,12 @@ public class EdgeUpdater {
                 final ArrayList<Callback> queued = new ArrayList<>(pendingCallbacks);
                 pendingCallbacks.clear();
                 final boolean upToDate = result == null || result.versionCode <= current;
+                if (result == null) {
+                    EdgeLog.warn("OTA", "check failed: no server response or bad manifest");
+                } else {
+                    EdgeLog.info("OTA", "check result version=" + result.versionCode + " current=" + current
+                            + (upToDate ? " up-to-date" : " update-available"));
+                }
                 try {
                     if (callback != null) {
                         callback.onResult(result, upToDate);
@@ -113,8 +130,10 @@ public class EdgeUpdater {
     }
 
     private static String pickHash(JSONObject json, String chosenUrl, String arm64Url, String universalUrl) {
-        if (chosenUrl != null && chosenUrl.equals(json.optString("url", ""))) {
-            final String singleHash = json.optString("sha256", "");
+        if (chosenUrl != null && chosenUrl.equals(readUrl(json, "url"))) {
+            final Object single = json.opt("url");
+            final String singleHash = single instanceof JSONObject
+                    ? ((JSONObject) single).optString("sha256", "") : json.optString("sha256", "");
             if (!singleHash.isEmpty()) {
                 return singleHash;
             }
@@ -145,10 +164,14 @@ public class EdgeUpdater {
             }
         } catch (Throwable ignore) {
         }
-        if (isArm64 && arm64 != null && !arm64.isEmpty()) {
-            return arm64;
-        }
-        if (!isArm64 && universal != null && !universal.isEmpty()) {
+        if (isArm64) {
+            if (arm64 != null && !arm64.isEmpty()) {
+                return arm64;
+            }
+            if (universal != null && !universal.isEmpty()) {
+                return universal;
+            }
+        } else if (universal != null && !universal.isEmpty()) {
             return universal;
         }
         return single;
@@ -176,7 +199,7 @@ public class EdgeUpdater {
             final Info info = new Info();
             info.versionCode = json.optInt("versionCode", 0);
             info.versionName = json.optString("versionName", "");
-            final String single = json.optString("url", "");
+            final String single = readUrl(json, "url");
             final String arm64 = readUrl(json, "arm64");
             final String universal = readUrl(json, "universal");
             info.url = pickUrl(single, arm64, universal);
@@ -194,6 +217,8 @@ public class EdgeUpdater {
         if (activity == null || info == null) {
             return;
         }
+        EdgeLog.info("OTA", "dialog version=" + info.versionCode
+                + " forced=" + info.isForced(currentVersionCode(activity)));
         EdgeUpdateDialog.show(activity, info);
     }
 
@@ -341,22 +366,31 @@ public class EdgeUpdater {
         }
     }
 
-    static void install(Context context, File apk) {
+    public static final int INSTALL_STARTED = 0;
+    public static final int INSTALL_NEED_PERMISSION = 1;
+    public static final int INSTALL_FAILED = 2;
+
+    static int install(Context context, File apk) {
         try {
             if (Build.VERSION.SDK_INT >= 26 && !context.getPackageManager().canRequestPackageInstalls()) {
+                EdgeLog.info("OTA", "install: opening unknown-sources permission");
                 final Intent settings = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES);
                 settings.setData(Uri.parse("package:" + context.getPackageName()));
                 settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 context.startActivity(settings);
-                return;
+                return INSTALL_NEED_PERMISSION;
             }
             final Uri uri = FileProvider.getUriForFile(context, context.getPackageName() + ".provider", apk);
             final Intent intent = new Intent(Intent.ACTION_VIEW);
             intent.setDataAndType(uri, "application/vnd.android.package-archive");
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
             context.startActivity(intent);
+            EdgeLog.info("OTA", "install: system installer opened");
+            return INSTALL_STARTED;
         } catch (Throwable e) {
             FileLog.e(e);
+            EdgeLog.error("OTA", "install failed: " + e.getClass().getSimpleName());
+            return INSTALL_FAILED;
         }
     }
 }

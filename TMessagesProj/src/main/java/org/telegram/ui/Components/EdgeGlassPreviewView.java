@@ -64,6 +64,9 @@ public class EdgeGlassPreviewView extends View {
 
     private int highlightAlpha(boolean dark) {
         final int percent = EdgeConfig.glassHighlightPercent();
+        if (percent <= 0) {
+            return 0;
+        }
         return Math.min(210, (dark ? 24 : 48) + percent * 155 / 100);
     }
 

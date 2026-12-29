@@ -23,6 +23,7 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import org.telegram.ui.ActionBar.Theme;
 
@@ -59,7 +60,9 @@ public class EdgeUpdateDialog {
     private volatile boolean cancelled;
     private boolean downloading;
     private boolean forceRetryNextLaunch;
+    private boolean installAfterPermission;
     private File downloadedFile;
+    private int lastLoggedProgress = -1;
     private volatile HttpURLConnection activeConnection;
     private final Application.ActivityLifecycleCallbacks lifecycleCallbacks;
 
@@ -79,7 +82,30 @@ public class EdgeUpdateDialog {
         lifecycleCallbacks = new Application.ActivityLifecycleCallbacks() {
             @Override public void onActivityCreated(Activity a, Bundle b) { }
             @Override public void onActivityStarted(Activity a) { }
-            @Override public void onActivityResumed(Activity a) { }
+            @Override public void onActivityResumed(Activity a) {
+                if (a == activity && installAfterPermission) {
+                    if (Build.VERSION.SDK_INT >= 26 && !activity.getPackageManager().canRequestPackageInstalls()) {
+                        return;
+                    }
+                    installAfterPermission = false;
+                    if (downloadedFile != null && dialog.isShowing()) {
+                        final int result = EdgeUpdater.install(activity.getApplicationContext(), downloadedFile);
+                        if (result == EdgeUpdater.INSTALL_STARTED) {
+                            if (forced) {
+                                forceRetryNextLaunch = true;
+                                EdgeConfig.setString("lastUpdateCheck", "");
+                            }
+                            dialog.dismiss();
+                        } else if (result == EdgeUpdater.INSTALL_NEED_PERMISSION) {
+                            installAfterPermission = true;
+                        } else {
+                            Toast.makeText(activity.getApplicationContext(),
+                                    EdgeConfig.tr("Couldn't open the installer", "Не удалось открыть установщик"),
+                                    Toast.LENGTH_LONG).show();
+                        }
+                    }
+                }
+            }
             @Override public void onActivityPaused(Activity a) { }
             @Override public void onActivityStopped(Activity a) { }
             @Override public void onActivitySaveInstanceState(Activity a, Bundle b) { }
@@ -475,6 +501,7 @@ public class EdgeUpdateDialog {
 
     private void cancelDownload() {
         cancelled = true;
+        EdgeLog.info("OTA", "download cancel requested");
         final HttpURLConnection connection = activeConnection;
         if (connection != null) {
             try {
@@ -491,8 +518,10 @@ public class EdgeUpdateDialog {
         }
         downloading = true;
         cancelled = false;
+        lastLoggedProgress = -1;
         final Context appContext = activity.getApplicationContext();
         showLoading();
+        EdgeLog.info("OTA", "download start");
 
         new Thread(() -> {
             FileOutputStream os = null;
@@ -564,6 +593,7 @@ public class EdgeUpdateDialog {
                 }
                 connection.disconnect();
                 if (cancelled) {
+                    EdgeLog.info("OTA", "download cancelled");
                     target.delete();
                     return;
                 }
@@ -572,15 +602,18 @@ public class EdgeUpdateDialog {
                 if (expected != null && !expected.isEmpty()) {
                     final String actual = EdgeUpdater.sha256Of(target);
                     if (actual == null || !actual.equalsIgnoreCase(expected)) {
+                        EdgeLog.error("OTA", "sha256 mismatch");
                         target.delete();
                         AndroidUtilities.runOnUIThread(this::showCorrupted);
                         return;
                     }
                 }
                 downloadedFile = target;
+                EdgeLog.info("OTA", "download complete, " + (hasChecksum() ? "sha256 ok" : "no sha256 in manifest"));
                 AndroidUtilities.runOnUIThread(this::showReady);
             } catch (Throwable e) {
                 FileLog.e(e);
+                EdgeLog.error("OTA", "download failed: " + e.getClass().getSimpleName());
                 if (os != null) {
                     try {
                         os.close();
@@ -607,6 +640,11 @@ public class EdgeUpdateDialog {
         }
         if (percentView != null) {
             percentView.setText(percent + "%");
+        }
+        final int milestone = percent / 25 * 25;
+        if (milestone > lastLoggedProgress) {
+            lastLoggedProgress = milestone;
+            EdgeLog.info("OTA", "download " + Math.min(100, milestone) + "%");
         }
         if (progressBar != null) {
             progressBar.setProgress(percent);
@@ -636,6 +674,7 @@ public class EdgeUpdateDialog {
         if (!canUpdateUi()) {
             return;
         }
+        EdgeLog.error("OTA", "update file is corrupted");
         downloading = false;
         showFailure(EdgeConfig.tr("The update file is corrupted", "Файл обновления повреждён"),
                 EdgeConfig.tr("The download was cancelled. Please try again.",
@@ -646,6 +685,7 @@ public class EdgeUpdateDialog {
         if (!canUpdateUi()) {
             return;
         }
+        EdgeLog.error("OTA", "download failed");
         downloading = false;
         showFailure(EdgeConfig.tr("Couldn't download the update", "Не удалось скачать обновление"),
                 EdgeConfig.tr("Check your connection and try again.",
@@ -676,6 +716,7 @@ public class EdgeUpdateDialog {
         if (!canUpdateUi()) {
             return;
         }
+        EdgeLog.info("OTA", "ready to install");
         downloading = false;
         final LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
@@ -721,7 +762,21 @@ public class EdgeUpdateDialog {
         final TextView install = primaryButton(EdgeConfig.tr("Install", "Установить"));
         install.setOnClickListener(v -> {
             if (downloadedFile != null) {
-                EdgeUpdater.install(activity.getApplicationContext(), downloadedFile);
+                final int result = EdgeUpdater.install(activity.getApplicationContext(), downloadedFile);
+                if (result == EdgeUpdater.INSTALL_NEED_PERMISSION) {
+                    installAfterPermission = true;
+                    Toast.makeText(activity.getApplicationContext(),
+                            EdgeConfig.tr("Allow installs for EdgeGram and come back — installation will continue.",
+                                    "Разрешите установку для EdgeGram и вернитесь — установка продолжится."),
+                            Toast.LENGTH_LONG).show();
+                    return;
+                }
+                if (result == EdgeUpdater.INSTALL_FAILED) {
+                    Toast.makeText(activity.getApplicationContext(),
+                            EdgeConfig.tr("Couldn't open the installer", "Не удалось открыть установщик"),
+                            Toast.LENGTH_LONG).show();
+                    return;
+                }
             }
             if (forced) {
                 forceRetryNextLaunch = true;

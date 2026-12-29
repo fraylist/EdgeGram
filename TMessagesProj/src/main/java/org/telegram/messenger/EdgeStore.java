@@ -379,6 +379,7 @@ public class EdgeStore {
             if (pairs.isEmpty()) {
                 return;
             }
+            EdgeLog.info("STORE", "deleted events=" + pairs.size());
             ensureLoaded();
             pruneIfNeeded();
             final int now = (int) (System.currentTimeMillis() / 1000);
@@ -448,6 +449,7 @@ public class EdgeStore {
             }
         } catch (Throwable e) {
             FileLog.e(e);
+            EdgeLog.error("STORE", "onServerDeleted failed: " + e.getClass().getSimpleName());
         }
     }
 

@@ -74,14 +74,13 @@ Install: download the APK → allow installs from unknown sources → open EdgeG
 And underneath it all is **Telegram 13.4.6**: multiple accounts, private and group chats, channels, folders, secret chats, bots, media, stickers, calls and the rest of the messenger you already know.
 
 <!-- RELEASE_NOTES_START -->
-## Release notes — 13.4.6 build 34
+## Release notes — 13.4.6 build 35
 
-- EdgeGram Glass: adjustable panel opacity, blur and highlight, presets, a live preview and translucent message bubbles — in dark and light themes; the iOS-style input panel uses the same glass
-- New compact OTA window: download percent, size and time left, cancel, SHA-256 check before install, clear errors and retry; automatic update check at startup (at most once every 24 hours)
-- Deleted voice messages: they are kept like photos, videos and files when they were downloaded before deletion
-- Recover missed channel deletions: messages deleted for everyone in channels are caught after returning to the chat and while it stays open
-- iOS-style input panel: text now starts in the right place after the bot button and the "Send as…" avatar in groups
-- Release notes now come from one source: the OTA window, the in-app What's new screen, the GitHub release and README all show the same text
+- EdgeGram logs: only EdgeGram events — OTA, voice transcription, sync and errors — with copy, share, clear and sending to @fru2nyanya from the app
+- OTA permission flow: after allowing installs from unknown sources, the update continues automatically when you come back; installer failures are shown instead of being lost
+- Glass fixes: highlight 0% now removes the rim, the Frost preset has a truly softer blur, and switching outlines off also affects panels with an arrow
+- Voice transcription cache: separate cache per account, so one account can no longer show a transcript from another
+- Update manifest fixes: custom servers accept plain and per-ABI url/sha256, pick arm64 or universal correctly, and settings show the build name
 
 Older builds: [all releases](https://github.com/fraylist/EdgeGram/releases) and the [in-app changelog](docs/CHANGELOG.md).
 <!-- RELEASE_NOTES_END -->

@@ -17,6 +17,7 @@ import android.widget.TextView;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.EdgeConfig;
+import org.telegram.messenger.EdgeLog;
 import org.telegram.messenger.EdgeStore;
 import org.telegram.messenger.MessageObject;
 import org.telegram.ui.ActionBar.AlertDialog;
@@ -320,13 +321,17 @@ public class EdgeMarks {
     }
 
     /** Receives the result of a voice transcription on the UI thread. */
-    public interface TranscriptCallback {
+public interface TranscriptCallback {
         void onText(String text);
 
         void onError(String error);
-    }
+}
 
-    private static String transcriptDialogText(String text) {
+private static String sttCacheKey(MessageObject message) {
+    return message.currentAccount + ":" + message.getDialogId() + ":" + message.getId();
+}
+
+private static String transcriptDialogText(String text) {
         return text == null || text.isEmpty() ? EdgeConfig.tr("(no speech recognized)", "(речь не распознана)") : text;
     }
 
@@ -338,21 +343,24 @@ public class EdgeMarks {
         if (message == null || message.messageOwner == null || callback == null) {
             return;
         }
-        final String key = EdgeConfig.getSttKey();
-        if (key.isEmpty()) {
-            callback.onError(EdgeConfig.tr("Voice transcription is not set up", "Расшифровка голосовых не настроена"));
-            return;
-        }
-        final String cacheKey = message.getDialogId() + ":" + message.getId();
-        final String cached = sttCache.get(cacheKey);
-        if (cached != null) {
-            callback.onText(cached);
-            return;
-        }
-        final int account = message.currentAccount;
-        final org.telegram.tgnet.TLRPC.Document doc = message.getDocument();
-        new Thread(() -> {
-            try {
+    final String key = EdgeConfig.getSttKey();
+    if (key.isEmpty()) {
+        EdgeLog.warn("STT", "not configured");
+        callback.onError(EdgeConfig.tr("Voice transcription is not set up", "Расшифровка голосовых не настроена"));
+        return;
+    }
+    final String cacheKey = sttCacheKey(message);
+    final String cached = sttCache.get(cacheKey);
+    if (cached != null) {
+        EdgeLog.info("STT", "cache hit");
+        callback.onText(cached);
+        return;
+    }
+    final int account = message.currentAccount;
+    final org.telegram.tgnet.TLRPC.Document doc = message.getDocument();
+    new Thread(() -> {
+        final long startedAt = System.currentTimeMillis();
+        try {
                 File file = org.telegram.messenger.FileLoader.getInstance(account).getPathToMessage(message.messageOwner);
                 if (message.messageOwner.attachPath != null && new File(message.messageOwner.attachPath).exists()) {
                     file = new File(message.messageOwner.attachPath);
@@ -365,13 +373,15 @@ public class EdgeMarks {
                 }
                 if (!file.exists()) {
                     throw new Exception(EdgeConfig.tr("Could not download the voice message", "Не удалось скачать голосовое"));
-                }
-                final String result = sendStt(file, key);
-                sttCache.put(cacheKey, result);
-                AndroidUtilities.runOnUIThread(() -> callback.onText(result));
-            } catch (Throwable e) {
-                final String err = e.getMessage() == null ? e.toString() : e.getMessage();
-                AndroidUtilities.runOnUIThread(() -> callback.onError(err));
+            }
+            final String result = sendStt(file, key);
+            sttCache.put(cacheKey, result);
+            EdgeLog.info("STT", "ok len=" + result.length() + " ms=" + (System.currentTimeMillis() - startedAt));
+            AndroidUtilities.runOnUIThread(() -> callback.onText(result));
+        } catch (Throwable e) {
+            final String err = e.getMessage() == null ? e.toString() : e.getMessage();
+            EdgeLog.warn("STT", "failed type=" + e.getClass().getSimpleName() + " ms=" + (System.currentTimeMillis() - startedAt));
+            AndroidUtilities.runOnUIThread(() -> callback.onError(err));
             }
         }, "edge-stt").start();
     }
@@ -390,12 +400,13 @@ public class EdgeMarks {
             return;
         }
         final Context context = fragment.getParentActivity();
-        final String key = EdgeConfig.getSttKey();
-        if (key.isEmpty()) {
-            showSttKeyDialog(fragment);
-            return;
-        }
-        final String cacheKey = message.getDialogId() + ":" + message.getId();
+    final String key = EdgeConfig.getSttKey();
+    if (key.isEmpty()) {
+        EdgeLog.warn("STT", "not configured");
+        showSttKeyDialog(fragment);
+        return;
+    }
+    final String cacheKey = sttCacheKey(message);
         final String cached = sttCache.get(cacheKey);
         if (cached != null) {
             showTextDialog(fragment, EdgeConfig.tr("Transcript", "Расшифровка"), transcriptDialogText(cached));
@@ -422,9 +433,10 @@ public class EdgeMarks {
         });
     }
 
-    private static String sendStt(File file, String key) throws Exception {
-        final String boundary = "----edge" + System.currentTimeMillis();
-        HttpURLConnection conn = (HttpURLConnection) new URL(EdgeConfig.getSttUrl()).openConnection();
+private static String sendStt(File file, String key) throws Exception {
+    final String boundary = "----edge" + System.currentTimeMillis();
+    final URL endpoint = new URL(EdgeConfig.getSttUrl());
+    HttpURLConnection conn = (HttpURLConnection) endpoint.openConnection();
         conn.setConnectTimeout(20000);
         conn.setReadTimeout(90000);
         conn.setDoOutput(true);
@@ -455,9 +467,10 @@ public class EdgeMarks {
             }
             is.close();
         }
-        String body = bos.toString("UTF-8");
-        if (code < 200 || code >= 300) {
-            throw new Exception("HTTP " + code + ": " + body);
+    String body = bos.toString("UTF-8");
+    if (code < 200 || code >= 300) {
+        EdgeLog.warn("STT", "http=" + code + " host=" + endpoint.getHost());
+        throw new Exception("HTTP " + code + ": " + body);
         }
         return new org.json.JSONObject(body).optString("text", "").trim();
     }

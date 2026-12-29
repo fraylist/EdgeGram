@@ -149,6 +149,7 @@ public class EdgeSettingsActivity extends UniversalFragment {
     private static final int ID_GLASS_BLUR = 153;
     private static final int ID_GLASS_HIGHLIGHT = 154;
     private static final int ID_GLASS_BUBBLES = 155;
+    private static final int ID_EDGE_LOGS = 156;
     private static final int ID_RETENTION_FOREVER = 87;
     private static final int ID_RETENTION_30 = 88;
     private static final int ID_RETENTION_90 = 89;
@@ -835,7 +836,7 @@ public class EdgeSettingsActivity extends UniversalFragment {
         if (o == 45 && b == 24 && h == 90) {
             return t("Ice", "Лёд");
         }
-        if (o == 65 && b == 12 && h == 50) {
+        if (o == 65 && (b == 20 || b == 12) && h == 50) {
             return t("Frost", "Мороз");
         }
         return t("Custom", "Свой");
@@ -1977,8 +1978,10 @@ public class EdgeSettingsActivity extends UniversalFragment {
         items.add(UItem.asButton(ID_API_KEYS, t("API keys", "API-ключи"), EdgeConfig.hasCustomApiKeys() ? t("Custom", "Свои") : t("Built-in", "Встроенные")));
         items.add(UItem.asButton(ID_OPEN_BASE + PAGE_NOTIFY, t("Notifications", "Уведомления"), t("Check", "Проверить")));
         items.add(UItem.asButton(ID_CHECK_UPDATES, t("Check for updates", "Проверить обновления"),
-                t("Version", "Версия") + " " + EdgeUpdater.currentVersionCode(getParentActivity())));
+                t("Version", "Версия") + " " + EdgeUpdater.currentVersionLabel(getParentActivity())));
         items.add(UItem.asButton(ID_WHATS_NEW, t("What's new", "Что нового")));
+        items.add(UItem.asButton(ID_EDGE_LOGS, t("EdgeGram logs", "Логи EdgeGram"),
+                t("For bug reports", "Для отчётов об ошибках")));
         items.add(UItem.asButton(ID_REPORT_BUG, t("Report a bug", "Сообщить о баге"),
                 t("Opens a GitHub form", "Открывает форму на GitHub")));
         items.add(UItem.asButton(ID_UPDATE_URL, t("Update server", "Сервер обновлений"),
@@ -2337,8 +2340,12 @@ public class EdgeSettingsActivity extends UniversalFragment {
                 showNoSaveSearchDialog();
                 return;
             }
-            case ID_WHATS_NEW: {
+        case ID_WHATS_NEW: {
             presentFragment(new EdgeWhatsNewActivity());
+            break;
+        }
+        case ID_EDGE_LOGS: {
+            presentFragment(new EdgeLogsActivity());
             break;
         }
         case ID_YEAR_REVIEW: {
@@ -2347,7 +2354,7 @@ public class EdgeSettingsActivity extends UniversalFragment {
         }
         case ID_REPORT_BUG: {
             try {
-                final String version = org.telegram.messenger.EdgeUpdater.currentVersionCode(getParentActivity()) + "";
+                final String version = org.telegram.messenger.EdgeUpdater.currentVersionLabel(getParentActivity());
                 final String title = "[" + t("Bug", "Баг") + "] " + version + " ";
                 final String url = "https://github.com/fraylist/EdgeGram/issues/new?template=bug_report.yml&title="
                         + android.net.Uri.encode(title);

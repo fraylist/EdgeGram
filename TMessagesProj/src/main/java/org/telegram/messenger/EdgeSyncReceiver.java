@@ -47,6 +47,7 @@ public class EdgeSyncReceiver extends BroadcastReceiver {
             syncNow(appContext);
         } catch (Throwable e) {
             FileLog.e(e);
+            EdgeLog.error("SYNC", "receive failed type=" + e.getClass().getSimpleName());
         }
     }
 
@@ -100,6 +101,7 @@ public class EdgeSyncReceiver extends BroadcastReceiver {
             }
         }
 
+        EdgeLog.info("SYNC", "difference requested accounts=" + accounts);
         if (BuildVars.LOGS_ENABLED) {
             FileLog.d("edge sync: difference requested for " + accounts + " account(s)");
         }
