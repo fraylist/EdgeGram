@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextUtils;
@@ -17,6 +18,9 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.core.content.FileProvider;
+
+import org.telegram.messenger.AccountInstance;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.EdgeConfig;
@@ -28,6 +32,10 @@ import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.LayoutHelper;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Locale;
 
@@ -183,8 +191,8 @@ public class EdgeLogsActivity extends BaseFragment {
         logBox.addView(logView);
 
         final TextView footer = textView(context,
-                EdgeConfig.tr("Nothing is sent automatically. Sending goes to @fru2nyanya from your account after you confirm.",
-                        "Ничего не отправляется автоматически. Отправка идёт в @fru2nyanya от твоего аккаунта после подтверждения."),
+                EdgeConfig.tr("Nothing is sent automatically. After confirming, a .txt file goes to @fru2nyanya from your account.",
+                        "Ничего не отправляется автоматически. После подтверждения файл .txt уходит в @fru2nyanya от твоего аккаунта."),
                 11, secondary, false);
         footer.setPadding(0, AndroidUtilities.dp(13), 0, 0);
         list.addView(footer);
@@ -287,6 +295,19 @@ public class EdgeLogsActivity extends BaseFragment {
         return EdgeLog.text(context);
     }
 
+    private File writeLogFile(Context context) throws Exception {
+        final File dir = new File(context.getFilesDir(), "cache");
+        if (!dir.exists()) {
+            dir.mkdirs();
+        }
+        final File file = new File(dir, "EdgeGram-logs.txt");
+        try (OutputStreamWriter writer = new OutputStreamWriter(
+                new FileOutputStream(file), StandardCharsets.UTF_8)) {
+            writer.write(fullLog(context));
+        }
+        return file;
+    }
+
     private boolean hasLogs() {
         if (EdgeLog.entries().isEmpty()) {
             final Context context = getParentActivity();
@@ -319,10 +340,13 @@ public class EdgeLogsActivity extends BaseFragment {
             return;
         }
         try {
+            final File file = writeLogFile(context);
+            final Uri uri = FileProvider.getUriForFile(context, context.getPackageName() + ".provider", file);
             final Intent intent = new Intent(Intent.ACTION_SEND);
             intent.setType("text/plain");
             intent.putExtra(Intent.EXTRA_SUBJECT, "EdgeGram logs");
-            intent.putExtra(Intent.EXTRA_TEXT, fullLog(context));
+            intent.putExtra(Intent.EXTRA_STREAM, uri);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             context.startActivity(Intent.createChooser(intent, EdgeConfig.tr("Share logs", "Поделиться логами")));
         } catch (Throwable e) {
             Toast.makeText(context, EdgeConfig.tr("Couldn't share logs", "Не удалось поделиться логами"), Toast.LENGTH_SHORT).show();
@@ -363,8 +387,8 @@ public class EdgeLogsActivity extends BaseFragment {
         confirming = true;
         final AlertDialog dialog = new AlertDialog.Builder(context)
                 .setTitle(EdgeConfig.tr("Send logs to the developer?", "Отправить логи разработчику?"))
-                .setMessage(EdgeConfig.tr("The EdgeGram log (" + count + " lines) will be sent to @fru2nyanya from your account. It contains the version, Android and device model plus EdgeGram events: no messages, keys or personal data.",
-                        "Лог EdgeGram (" + count + " строк) уйдёт в личные сообщения @fru2nyanya от твоего аккаунта. В нём версия, Android и модель устройства, плюс события EdgeGram: без сообщений, ключей и личных данных."))
+                .setMessage(EdgeConfig.tr("The EdgeGram log (" + count + " lines) will be sent to @fru2nyanya as a .txt file from your account. Its caption contains only the version, Android and device model; the file contains EdgeGram events: no messages, keys or personal data.",
+                        "Лог EdgeGram (" + count + " строк) уйдёт в личные сообщения @fru2nyanya файлом .txt от твоего аккаунта. В подписи — только версия, Android и модель устройства; в файле — события EdgeGram: без сообщений, ключей и личных данных."))
                 .setPositiveButton(EdgeConfig.tr("Send", "Отправить"), (d, w) -> sendLogsToDeveloper())
                 .setNegativeButton(EdgeConfig.tr("Cancel", "Отмена"), null)
                 .create();
@@ -381,7 +405,17 @@ public class EdgeLogsActivity extends BaseFragment {
             return;
         }
         sending = true;
-        final String text = fullLog(context);
+        final File logFile;
+        final Uri logUri;
+        try {
+            logFile = writeLogFile(context);
+            logUri = FileProvider.getUriForFile(context, context.getPackageName() + ".provider", logFile);
+        } catch (Throwable e) {
+            sending = false;
+            Toast.makeText(context, EdgeConfig.tr("Couldn't prepare the log file", "Не удалось подготовить файл лога"), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final String header = EdgeLog.header(context);
         final int count = EdgeLog.entries().size();
         final int account = currentAccount;
         Toast.makeText(context, EdgeConfig.tr("Sending logs…", "Отправляю логи…"), Toast.LENGTH_SHORT).show();
@@ -393,17 +427,29 @@ public class EdgeLogsActivity extends BaseFragment {
                         "Не удалось найти @fru2nyanya. Проверьте подключение."), Toast.LENGTH_LONG).show();
                 return;
             }
-            final ArrayList<String> parts = splitMessages(text);
-            for (int i = 0; i < parts.size(); i++) {
-                final String part = (parts.size() > 1 ? ("EdgeGram logs " + (i + 1) + "/" + parts.size() + "\n") : "") + parts.get(i);
-                SendMessagesHelper.getInstance(account).sendMessage(
-                        SendMessagesHelper.SendMessageParams.of(part, peerId));
-            }
-            EdgeLog.info("LOGS", "sent to @fru2nyanya: lines=" + count + ", parts=" + parts.size());
+            SendMessagesHelper.prepareSendingDocument(
+                    AccountInstance.getInstance(account),
+                    null,
+                    null,
+                    logUri,
+                    header,
+                    "text/plain",
+                    peerId,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    true,
+                    0,
+                    null,
+                    null,
+                    false);
+            EdgeLog.info("LOGS", "sent file to @fru2nyanya: lines=" + count);
             if (getParentActivity() != null) {
                 refreshUi(getParentActivity());
             }
-            Toast.makeText(ctx, EdgeConfig.tr("Logs sent to @fru2nyanya", "Логи отправлены @fru2nyanya"), Toast.LENGTH_SHORT).show();
+            Toast.makeText(ctx, EdgeConfig.tr("Log file sent to @fru2nyanya", "Файл логов отправлен @fru2nyanya"), Toast.LENGTH_SHORT).show();
         });
     }
 

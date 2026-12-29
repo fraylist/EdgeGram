@@ -76,7 +76,7 @@ And underneath it all is **Telegram 13.4.6**: multiple accounts, private and gro
 <!-- RELEASE_NOTES_START -->
 ## Release notes — 13.4.6 build 35
 
-- EdgeGram logs: only EdgeGram events — OTA, voice transcription, sync and errors — with copy, share, clear and sending to @fru2nyanya from the app
+- EdgeGram logs: only EdgeGram events — OTA, voice transcription, sync and errors — with copy, share, clear and sending the log as a .txt file to @fru2nyanya from the app
 - OTA permission flow: after allowing installs from unknown sources, the update continues automatically when you come back; installer failures are shown instead of being lost
 - Glass fixes: highlight 0% now removes the rim, the Frost preset has a truly softer blur, and switching outlines off also affects panels with an arrow
 - Voice transcription cache: separate cache per account, so one account can no longer show a transcript from another
