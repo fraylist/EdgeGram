@@ -1976,12 +1976,13 @@ public class EdgeSettingsActivity extends UniversalFragment {
 
     private void fillTools(ArrayList<UItem> items) {
         items.add(UItem.asHeader(t("Speech", "Распознавание")));
+        final String sttStatus = EdgeConfig.getSttKey().isEmpty() ? t("Not set up", "Не настроена") : t("On", "Включена");
         items.add(tool(ID_STT, t("Voice and round video transcription", "Расшифровка голосовых и кружков"),
-                t("Groq key or a compatible service", "Ключ Groq или совместимый сервис"),
-                EdgeConfig.getSttKey().isEmpty() ? t("Not set up", "Не настроена") : t("On", "Включена")));
+                sttStatus + " · " + t("Groq key or a compatible service", "ключ Groq или совместимый сервис"), null));
         items.add(check(ID_STT_BUTTON, t("Transcription button \u00AB\u2192A\u00BB", "Кнопка расшифровки «→A»"),
                 t("Voice and round videos without Premium", "Голосовые и кружки без Premium"),
                 EdgeConfig.isSttButtonEnabled()));
+        items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader(t("App", "Приложение")));
         items.add(tool(ID_API_KEYS, t("API keys", "API-ключи"),
@@ -1990,6 +1991,7 @@ public class EdgeSettingsActivity extends UniversalFragment {
         items.add(tool(ID_OPEN_BASE + PAGE_NOTIFY, t("Notifications", "Уведомления"),
                 t("Permissions, background work, wake lock", "Разрешения, работа в фоне, wake lock"),
                 t("Check", "Проверить")));
+        items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader(t("Updates", "Обновления")));
         items.add(tool(ID_CHECK_UPDATES, t("Check for updates", "Проверить обновления"),
@@ -2007,6 +2009,7 @@ public class EdgeSettingsActivity extends UniversalFragment {
                 t("App events for a bug report", "События приложения для отчёта об ошибке"), null));
         items.add(tool(ID_REPORT_BUG, t("Report a bug", "Сообщить о баге"),
                 t("Opens a GitHub form", "Открывает форму на GitHub"), null));
+        items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader(t("Backup", "Резервная копия")));
         items.add(tool(ID_BACKUP_EXPORT, t("Export settings", "Экспорт настроек"),
