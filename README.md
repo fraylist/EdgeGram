@@ -74,13 +74,12 @@ Install: download the APK → allow installs from unknown sources → open EdgeG
 And underneath it all is **Telegram 13.4.6**: multiple accounts, private and group chats, channels, folders, secret chats, bots, media, stickers, calls and the rest of the messenger you already know.
 
 <!-- RELEASE_NOTES_START -->
-## Release notes — 13.4.6 build 35
+## Release notes — 13.5.0
 
-- EdgeGram logs: only EdgeGram events — OTA, voice transcription, sync and errors — with copy, share, clear and sending the log as a .txt file to @fru2nyanya from the app
-- OTA permission flow: after allowing installs from unknown sources, the update continues automatically when you come back; installer failures are shown instead of being lost
-- Glass fixes: highlight 0% now removes the rim, the Frost preset has a truly softer blur, and switching outlines off also affects panels with an arrow
-- Voice transcription cache: separate cache per account, so one account can no longer show a transcript from another
-- Update manifest fixes: custom servers accept plain and per-ABI url/sha256, pick arm64 or universal correctly, and settings show the build name
+- Telegram 13.5.0: EdgeGram is now based on Telegram 13.5.0 — all Telegram changes and new features are included, and the previous EdgeGram features are kept.
+- Round video transcription: your own recognition key now works for round videos, too. On non-Premium accounts the «→A» button appears on voice messages and round videos, and the text opens right in the bubble.
+- Tools: the section is easier to navigate now — five groups: Speech, App, Updates, Help and Backup. Long captions are no longer cut off.
+- All EdgeGram features are still here: glass, ghost mode, deleted messages and media, the iOS panel, logs and OTA moved to the new base intact.
 
 Older builds: [all releases](https://github.com/fraylist/EdgeGram/releases) and the [in-app changelog](docs/CHANGELOG.md).
 <!-- RELEASE_NOTES_END -->

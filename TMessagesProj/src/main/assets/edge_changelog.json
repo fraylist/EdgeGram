@@ -2,6 +2,22 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "versionCode": 74369,
+      "version": "13.5.0",
+      "en": [
+        "Telegram 13.5.0: EdgeGram is now based on Telegram 13.5.0 — all Telegram changes and new features are included, and the previous EdgeGram features are kept.",
+        "Round video transcription: your own recognition key now works for round videos, too. On non-Premium accounts the «→A» button appears on voice messages and round videos, and the text opens right in the bubble.",
+        "Tools: the section is easier to navigate now — five groups: Speech, App, Updates, Help and Backup. Long captions are no longer cut off.",
+        "All EdgeGram features are still here: glass, ghost mode, deleted messages and media, the iOS panel, logs and OTA moved to the new base intact."
+      ],
+      "ru": [
+        "Telegram 13.5.0: EdgeGram обновлён до базы Telegram 13.5.0: все изменения и новые функции Telegram внутри, прежние возможности EdgeGram сохранены.",
+        "Расшифровка кружков: свой ключ распознавания теперь работает и на кружках. У аккаунтов без Premium кнопка «→A» появляется на голосовых и видеосообщениях, а текст открывается прямо в пузыре.",
+        "Инструменты: раздел стал понятнее — пять блоков: Распознавание, Приложение, Обновления, Помощь и Резервная копия. Длинные подписи больше не обрезаются.",
+        "Всё из EdgeGram на месте: стекло, режим призрака, удалённые сообщения и медиа, iOS-панель, логи и OTA перенесены на новую базу без потерь."
+      ]
+    },
+    {
       "versionCode": 74359,
       "version": "13.4.6 build 35",
       "en": [

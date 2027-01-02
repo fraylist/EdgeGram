@@ -296,12 +296,7 @@ public class EdgeUpdateDialog {
         if (version == null) {
             return "";
         }
-        final String value = version.trim();
-        final int index = value.toLowerCase(Locale.US).lastIndexOf("build");
-        if (index >= 0) {
-            return "build " + value.substring(index + 5).trim();
-        }
-        return value;
+        return version.trim();
     }
 
     private String currentBuildLabel() {
@@ -309,7 +304,7 @@ public class EdgeUpdateDialog {
         if (current != null) {
             return buildLabel(current.version);
         }
-        return "build " + EdgeUpdater.currentVersionCode(activity);
+        return EdgeUpdater.currentVersionLabel(activity);
     }
 
     private String nextBuildLabel() {
@@ -449,7 +444,9 @@ public class EdgeUpdateDialog {
         final LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
         content.addView(text(EdgeConfig.tr("Downloading update", "Загрузка обновления"), 17, titleColor, true));
-        final TextView sub = text(baseVersion() + "  ·  " + nextBuildLabel(), 11, subColor, false);
+        final String base = baseVersion();
+        final String next = nextBuildLabel();
+        final TextView sub = text(base.equals(next) ? base : base + "  ·  " + next, 11, subColor, false);
         sub.setPadding(0, dp(3), 0, 0);
         content.addView(sub);
 

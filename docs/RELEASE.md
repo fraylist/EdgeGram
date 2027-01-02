@@ -9,8 +9,8 @@
 
 ```json
 {
-  "versionCode": 74359,
-  "version": "13.4.6 build 35",
+  "versionCode": 74369,
+  "version": "13.5.0",
   "en": ["First change", "Second change"],
   "ru": ["Первое изменение", "Второе изменение"]
 }
@@ -36,7 +36,7 @@ python Tools/sync_release_notes.py --check
 
 Эти файлы руками не правим: при следующем запуске `sync` они перезапишутся, а `--check` в CI упадёт.
 
-4. Закоммитить, поставить тег `v13.4.6-build34` и запушить тег.
+4. Закоммитить, поставить тег `v13.5.0` и запушить тег. Видимая версия — без суффикса `build`: `13.5.0`, дальше `13.5.1`, `13.5.2` и т.д. Внутренний `APP_VERSION_CODE` при этом всё равно увеличиваем на 1 для каждого релиза (versionCode = `APP_VERSION_CODE * 10 + 9`).
 5. CI:
    - три раза запускает `python3 Tools/sync_release_notes.py --check` (arm64, universal, release) — проверяет, что сгенерированные файлы и `versionCode` актуальны;
    - собирает APK, проверяет сертификат, публикует Release с `docs/RELEASE_NOTES.md`;
