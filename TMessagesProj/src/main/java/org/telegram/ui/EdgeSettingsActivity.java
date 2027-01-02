@@ -454,6 +454,11 @@ public class EdgeSettingsActivity extends UniversalFragment {
         return item;
     }
 
+    /** A plain Tools row: title + subtitle on the left, a short value on the right. */
+    private static UItem tool(int id, String title, String sub, CharSequence value) {
+        return SettingsActivity.SettingCell.Factory.of(id, 0, 0, 0, title, sub, value);
+    }
+
     @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         fillItemsForPage(page, items);
@@ -1970,29 +1975,46 @@ public class EdgeSettingsActivity extends UniversalFragment {
     }
 
     private void fillTools(ArrayList<UItem> items) {
-        items.add(UItem.asHeader(t("Tools", "Инструменты")));
-        items.add(UItem.asButton(ID_STT, t("Voice and round video transcription", "Расшифровка голосовых и кружков"), EdgeConfig.getSttKey().isEmpty() ? t("Not set up", "Не настроена") : t("On", "Включена")));
-        items.add(check(ID_STT_BUTTON, t("Transcription button on voice and round videos", "Кнопка расшифровки у голосовых и кружков"),
-                t("Shows the \u00AB\u2192A\u00BB button on voice messages and round videos for non-Premium accounts", "Показывать «→A» на голосовых и кружках без Premium"),
+        items.add(UItem.asHeader(t("Speech", "Распознавание")));
+        items.add(tool(ID_STT, t("Voice and round video transcription", "Расшифровка голосовых и кружков"),
+                t("Groq key or a compatible service", "Ключ Groq или совместимый сервис"),
+                EdgeConfig.getSttKey().isEmpty() ? t("Not set up", "Не настроена") : t("On", "Включена")));
+        items.add(check(ID_STT_BUTTON, t("Transcription button \u00AB\u2192A\u00BB", "Кнопка расшифровки «→A»"),
+                t("Voice and round videos without Premium", "Голосовые и кружки без Premium"),
                 EdgeConfig.isSttButtonEnabled()));
-        items.add(UItem.asButton(ID_API_KEYS, t("API keys", "API-ключи"), EdgeConfig.hasCustomApiKeys() ? t("Custom", "Свои") : t("Built-in", "Встроенные")));
-        items.add(UItem.asButton(ID_OPEN_BASE + PAGE_NOTIFY, t("Notifications", "Уведомления"), t("Check", "Проверить")));
-        items.add(UItem.asButton(ID_CHECK_UPDATES, t("Check for updates", "Проверить обновления"),
-                t("Version", "Версия") + " " + EdgeUpdater.currentVersionLabel(getParentActivity())));
-        items.add(UItem.asButton(ID_WHATS_NEW, t("What's new", "Что нового")));
-        items.add(UItem.asButton(ID_EDGE_LOGS, t("EdgeGram logs", "Логи EdgeGram"),
-                t("For bug reports", "Для отчётов об ошибках")));
-        items.add(UItem.asButton(ID_REPORT_BUG, t("Report a bug", "Сообщить о баге"),
-                t("Opens a GitHub form", "Открывает форму на GitHub")));
-        items.add(UItem.asButton(ID_UPDATE_URL, t("Update server", "Сервер обновлений"),
+
+        items.add(UItem.asHeader(t("App", "Приложение")));
+        items.add(tool(ID_API_KEYS, t("API keys", "API-ключи"),
+                t("Telegram: built-in or your own", "Telegram: встроенные или свои"),
+                EdgeConfig.hasCustomApiKeys() ? t("Custom", "Свои") : t("Built-in", "Встроенные")));
+        items.add(tool(ID_OPEN_BASE + PAGE_NOTIFY, t("Notifications", "Уведомления"),
+                t("Permissions, background work, wake lock", "Разрешения, работа в фоне, wake lock"),
+                t("Check", "Проверить")));
+
+        items.add(UItem.asHeader(t("Updates", "Обновления")));
+        items.add(tool(ID_CHECK_UPDATES, t("Check for updates", "Проверить обновления"),
+                t("Current version", "Текущая версия") + " " + EdgeUpdater.currentVersionLabel(getParentActivity()), null));
+        items.add(tool(ID_WHATS_NEW, t("What's new", "Что нового"),
+                t("Changes you can see right away", "Изменения, которые видно сразу"), null));
+        items.add(tool(ID_UPDATE_URL, t("Update server", "Сервер обновлений"),
+                t("GitHub or a custom address", "GitHub или свой адрес"),
                 EdgeConfig.getString("updateUrl", "").isEmpty() ? t("GitHub", "GitHub") : t("Custom", "Свой")));
-        items.add(UItem.asShadow(t("Updates are installed over the app, data stays. A custom URL must return the update JSON.",
-                "Обновление ставится поверх приложения, данные сохраняются. Свой URL должен отдавать JSON обновления.")));
-        items.add(UItem.asButton(ID_BACKUP_EXPORT, t("Export settings", "Экспорт настроек"), t("Save to a file", "Сохранить в файл")));
-        items.add(UItem.asButton(ID_BACKUP_IMPORT, t("Import settings", "Импорт настроек"), t("Restore from a file", "Восстановить из файла")));
-        items.add(UItem.asShadow(t("Everything from this screen, including colours and marks. API keys and the speech key are never exported.",
-                "Всё с этого экрана, включая цвета и метки. API-ключи и ключ расшифровки не экспортируются.")));
-        items.add(UItem.asShadow(t("Up to 10 accounts can be added in the same app.", "В приложение можно добавить до 10 аккаунтов.")));
+        items.add(UItem.asShadow(t("Updates install over the app; your data stays.",
+                "Обновление ставится поверх приложения. Данные сохраняются.")));
+
+        items.add(UItem.asHeader(t("Help", "Помощь")));
+        items.add(tool(ID_EDGE_LOGS, t("EdgeGram logs", "Логи EdgeGram"),
+                t("App events for a bug report", "События приложения для отчёта об ошибке"), null));
+        items.add(tool(ID_REPORT_BUG, t("Report a bug", "Сообщить о баге"),
+                t("Opens a GitHub form", "Открывает форму на GitHub"), null));
+
+        items.add(UItem.asHeader(t("Backup", "Резервная копия")));
+        items.add(tool(ID_BACKUP_EXPORT, t("Export settings", "Экспорт настроек"),
+                t("Save to a file", "Сохранить в файл"), null));
+        items.add(tool(ID_BACKUP_IMPORT, t("Import settings", "Импорт настроек"),
+                t("Restore from a file", "Восстановить из файла"), null));
+        items.add(UItem.asShadow(t("API keys and the speech key are not exported.",
+                "API-ключи и ключ расшифровки не экспортируются.")));
     }
 
     @Override
