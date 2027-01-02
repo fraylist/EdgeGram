@@ -346,7 +346,7 @@ private static String transcriptDialogText(String text) {
     final String key = EdgeConfig.getSttKey();
     if (key.isEmpty()) {
         EdgeLog.warn("STT", "not configured");
-        callback.onError(EdgeConfig.tr("Voice transcription is not set up", "Расшифровка голосовых не настроена"));
+        callback.onError(EdgeConfig.tr("Transcription is not set up", "Расшифровка не настроена"));
         return;
     }
     final String cacheKey = sttCacheKey(message);
@@ -358,6 +358,7 @@ private static String transcriptDialogText(String text) {
     }
     final int account = message.currentAccount;
     final org.telegram.tgnet.TLRPC.Document doc = message.getDocument();
+    final boolean roundVideo = message.isRoundVideo();
     new Thread(() -> {
         final long startedAt = System.currentTimeMillis();
         try {
@@ -372,9 +373,11 @@ private static String transcriptDialogText(String text) {
                     }
                 }
                 if (!file.exists()) {
-                    throw new Exception(EdgeConfig.tr("Could not download the voice message", "Не удалось скачать голосовое"));
+                    throw new Exception(roundVideo
+                            ? EdgeConfig.tr("Could not download the round video", "Не удалось скачать кружок")
+                            : EdgeConfig.tr("Could not download the voice message", "Не удалось скачать голосовое"));
             }
-            final String result = sendStt(file, key);
+            final String result = sendStt(file, key, roundVideo);
             sttCache.put(cacheKey, result);
             EdgeLog.info("STT", "ok len=" + result.length() + " ms=" + (System.currentTimeMillis() - startedAt));
             AndroidUtilities.runOnUIThread(() -> callback.onText(result));
@@ -433,7 +436,7 @@ private static String transcriptDialogText(String text) {
         });
     }
 
-private static String sendStt(File file, String key) throws Exception {
+private static String sendStt(File file, String key, boolean roundVideo) throws Exception {
     final String boundary = "----edge" + System.currentTimeMillis();
     final URL endpoint = new URL(EdgeConfig.getSttUrl());
     HttpURLConnection conn = (HttpURLConnection) endpoint.openConnection();
@@ -445,9 +448,12 @@ private static String sendStt(File file, String key) throws Exception {
         conn.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary);
         DataOutputStream out = new DataOutputStream(conn.getOutputStream());
         String nl = "\r\n";
+        // Round videos are MP4 (with an audio track): whisper extracts the sound from the video.
+        final String uploadName = roundVideo ? "round.mp4" : "voice.ogg";
+        final String uploadMime = roundVideo ? "video/mp4" : "audio/ogg";
         out.writeBytes("--" + boundary + nl + "Content-Disposition: form-data; name=\"model\"" + nl + nl + EdgeConfig.getSttModel() + nl);
         out.writeBytes("--" + boundary + nl + "Content-Disposition: form-data; name=\"response_format\"" + nl + nl + "json" + nl);
-        out.writeBytes("--" + boundary + nl + "Content-Disposition: form-data; name=\"file\"; filename=\"voice.ogg\"" + nl + "Content-Type: audio/ogg" + nl + nl);
+        out.writeBytes("--" + boundary + nl + "Content-Disposition: form-data; name=\"file\"; filename=\"" + uploadName + "\"" + nl + "Content-Type: " + uploadMime + nl + nl);
         FileInputStream in = new FileInputStream(file);
         byte[] buf = new byte[16384];
         int n;
@@ -570,7 +576,7 @@ private static String sendStt(File file, String key) throws Exception {
         ScrollView sv = new ScrollView(context);
         sv.addView(box);
         AlertDialog.Builder b = new AlertDialog.Builder(context);
-        b.setTitle(EdgeConfig.tr("Voice transcription", "Расшифровка голосовых"));
+        b.setTitle(EdgeConfig.tr("Voice and round video transcription", "Расшифровка голосовых и кружков"));
         b.setView(sv);
         b.setPositiveButton(LocaleController.getString(org.telegram.messenger.R.string.Save), (d, w) -> {
             EdgeConfig.putString("sttKey", keyEdit.getText().toString().trim());

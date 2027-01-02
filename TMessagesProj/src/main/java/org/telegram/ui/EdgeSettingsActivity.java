@@ -534,7 +534,7 @@ public class EdgeSettingsActivity extends UniversalFragment {
 
         items.add(UItem.asHeader(t("More", "Ещё")));
         items.add(section(PAGE_TOOLS, IconBackgroundColors.CYAN, R.drawable.settings_policy, t("Tools", "Инструменты"),
-                t("Voice transcription, API keys", "Расшифровка голосовых, API-ключи")));
+                t("Voice and round video transcription, API keys", "Расшифровка голосовых и кружков, API-ключи")));
         items.add(SettingsActivity.SettingCell.Factory.of(ID_OPEN_BASE + 8, IconBackgroundColors.BLUE_ALT.top, IconBackgroundColors.BLUE_ALT.bottom, R.drawable.settings_faq,
                 t("FAQ and help", "FAQ и помощь"), t("Every feature explained in plain words", "Про каждую функцию простыми словами")));
         items.add(SettingsActivity.SettingCell.Factory.of(ID_YEAR_REVIEW, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_data,
@@ -1971,9 +1971,9 @@ public class EdgeSettingsActivity extends UniversalFragment {
 
     private void fillTools(ArrayList<UItem> items) {
         items.add(UItem.asHeader(t("Tools", "Инструменты")));
-        items.add(UItem.asButton(ID_STT, t("Voice transcription", "Расшифровка голосовых"), EdgeConfig.getSttKey().isEmpty() ? t("Not set up", "Не настроена") : t("On", "Включена")));
-        items.add(check(ID_STT_BUTTON, t("Transcription button on voice", "Кнопка расшифровки у голосовых"),
-                t("Shows the \u00AB\u2192A\u00BB button on voice messages for non-Premium accounts", "Показывать «→A» на голосовых без Premium"),
+        items.add(UItem.asButton(ID_STT, t("Voice and round video transcription", "Расшифровка голосовых и кружков"), EdgeConfig.getSttKey().isEmpty() ? t("Not set up", "Не настроена") : t("On", "Включена")));
+        items.add(check(ID_STT_BUTTON, t("Transcription button on voice and round videos", "Кнопка расшифровки у голосовых и кружков"),
+                t("Shows the \u00AB\u2192A\u00BB button on voice messages and round videos for non-Premium accounts", "Показывать «→A» на голосовых и кружках без Premium"),
                 EdgeConfig.isSttButtonEnabled()));
         items.add(UItem.asButton(ID_API_KEYS, t("API keys", "API-ключи"), EdgeConfig.hasCustomApiKeys() ? t("Custom", "Свои") : t("Built-in", "Встроенные")));
         items.add(UItem.asButton(ID_OPEN_BASE + PAGE_NOTIFY, t("Notifications", "Уведомления"), t("Check", "Проверить")));

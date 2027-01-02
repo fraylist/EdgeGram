@@ -811,9 +811,9 @@ public class TranscribeButton {
         return user != null && user.premium;
     }
 
-    /** EdgeGram draws the official-style transcribe button on voice messages for accounts without Premium. */
+    /** EdgeGram draws the official-style transcribe button on voice and round video messages for accounts without Premium. */
     public static boolean isEdgeButtonAvailable(MessageObject messageObject) {
-        return messageObject != null && messageObject.messageOwner != null && messageObject.isVoice()
+        return messageObject != null && messageObject.messageOwner != null && (messageObject.isVoice() || messageObject.isRoundVideo())
             && EdgeConfig.isSttButtonEnabled()
             && !isRealPremium(messageObject.currentAccount);
     }
