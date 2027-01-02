@@ -5,7 +5,7 @@ import android.content.SharedPreferences;
 
 import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
-import org.telegram.tgnet.tl.TL_account;
+import org.telegram.tlgen.*;
 
 import java.util.Locale;
 
@@ -863,22 +863,22 @@ public class EdgeConfig {
     /** The dialog a read request belongs to, 0 when it cannot be told. */
     private static long readRequestDialogId(TLObject object) {
         try {
-            if (object instanceof TLRPC.TL_messages_readHistory) {
-                final TLRPC.InputPeer peer = ((TLRPC.TL_messages_readHistory) object).peer;
+            if (object instanceof TLMethod_messages_readHistory) {
+                final TLGen_InputPeer peer = ((TLMethod_messages_readHistory) object).peer;
                 return peer == null ? 0 : DialogObject.getPeerDialogId(peer);
             }
-            if (object instanceof TLRPC.TL_channels_readHistory) {
-                final TLRPC.InputChannel channel = ((TLRPC.TL_channels_readHistory) object).channel;
+            if (object instanceof TLMethod_channels_readHistory) {
+                final TLGen_InputChannel channel = ((TLMethod_channels_readHistory) object).channel;
                 return channel == null ? 0 : -channel.channel_id;
             }
-            if (object instanceof TLRPC.TL_messages_readDiscussion) {
+            if (object instanceof TLMethod_messages_readDiscussion) {
                 // comments of a channel post: the peer is the channel the thread belongs to
-                final TLRPC.InputPeer peer = ((TLRPC.TL_messages_readDiscussion) object).peer;
+                final TLGen_InputPeer peer = ((TLMethod_messages_readDiscussion) object).peer;
                 return peer == null ? 0 : DialogObject.getPeerDialogId(peer);
             }
-            if (object instanceof TLRPC.TL_messages_readSavedHistory) {
+            if (object instanceof TLMethod_messages_readSavedHistory) {
                 // chats of a community: the parent peer is the community dialog
-                final TLRPC.InputPeer parent = ((TLRPC.TL_messages_readSavedHistory) object).parent_peer;
+                final TLGen_InputPeer parent = ((TLMethod_messages_readSavedHistory) object).parent_peer;
                 return parent == null ? 0 : DialogObject.getPeerDialogId(parent);
             }
         } catch (Throwable ignore) {
@@ -889,8 +889,8 @@ public class EdgeConfig {
     /** Ghost mode: returns true when the request must not be sent. */
     public static boolean shouldDropRequest(int account, TLObject object) {
         try {
-            final boolean historyRead = object instanceof TLRPC.TL_messages_readHistory || object instanceof TLRPC.TL_channels_readHistory;
-            final boolean otherRead = object instanceof TLRPC.TL_messages_readDiscussion || object instanceof TLRPC.TL_messages_readSavedHistory;
+            final boolean historyRead = object instanceof TLMethod_messages_readHistory || object instanceof TLMethod_channels_readHistory;
+            final boolean otherRead = object instanceof TLMethod_messages_readDiscussion || object instanceof TLMethod_messages_readSavedHistory;
             if (historyRead || otherRead) {
                 final long dialogId = readRequestDialogId(object);
                 if (account >= 0 && dialogId != 0 && isGhostChat(account, dialogId)) {
@@ -906,11 +906,11 @@ public class EdgeConfig {
                 }
                 return ghostRead();
             }
-            if (ghostRead() && object instanceof org.telegram.tgnet.tl.TL_feed.TL_feed_readFeed) {
+            if (ghostRead() && object instanceof TLMethod_feed_readFeed) {
                 // the 13.4 news feed sends its own read request, not readHistory
                 return true;
             }
-            if (ghostStories() && (object instanceof org.telegram.tgnet.tl.TL_stories.TL_stories_readStories || object instanceof org.telegram.tgnet.tl.TL_stories.TL_stories_incrementStoryViews)) {
+            if (ghostStories() && (object instanceof TLMethod_stories_readStories || object instanceof TLMethod_stories_incrementStoryViews)) {
                 return true;
             }
             if (sendSilent()) {
@@ -918,24 +918,24 @@ public class EdgeConfig {
                     ((TLRPC.TL_messages_sendMessage) object).silent = true;
                 } else if (object instanceof TLRPC.TL_messages_sendMedia) {
                     ((TLRPC.TL_messages_sendMedia) object).silent = true;
-                } else if (object instanceof TLRPC.TL_messages_sendMultiMedia) {
-                    ((TLRPC.TL_messages_sendMultiMedia) object).silent = true;
-                } else if (object instanceof TLRPC.TL_messages_forwardMessages) {
-                    ((TLRPC.TL_messages_forwardMessages) object).silent = true;
-                } else if (object instanceof TLRPC.TL_messages_sendInlineBotResult) {
-                    ((TLRPC.TL_messages_sendInlineBotResult) object).silent = true;
+                } else if (object instanceof TLMethod_messages_sendMultiMedia) {
+                    ((TLMethod_messages_sendMultiMedia) object).silent = true;
+                } else if (object instanceof TLMethod_messages_forwardMessages) {
+                    ((TLMethod_messages_forwardMessages) object).silent = true;
+                } else if (object instanceof TLMethod_messages_sendInlineBotResult) {
+                    ((TLMethod_messages_sendInlineBotResult) object).silent = true;
                 }
             }
-            if (object instanceof TLRPC.TL_messages_setTyping) {
-                final TLRPC.InputPeer peer = ((TLRPC.TL_messages_setTyping) object).peer;
+            if (object instanceof TLMethod_messages_setTyping) {
+                final TLGen_InputPeer peer = ((TLMethod_messages_setTyping) object).peer;
                 final long dialogId = peer == null ? 0 : DialogObject.getPeerDialogId(peer);
                 if (account >= 0 && dialogId != 0 && isGhostChat(account, dialogId)) {
                     return true;
                 }
                 return ghostTyping();
             }
-            if (object instanceof TL_account.updateStatus && ghostOffline()) {
-                ((TL_account.updateStatus) object).offline = true;
+            if (object instanceof TLMethod_account_updateStatus && ghostOffline()) {
+                ((TLMethod_account_updateStatus) object).offline = true;
             }
         } catch (Throwable ignore) {
         }

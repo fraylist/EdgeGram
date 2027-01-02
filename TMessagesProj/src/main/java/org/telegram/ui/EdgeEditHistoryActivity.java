@@ -115,12 +115,12 @@ public class EdgeEditHistoryActivity extends BaseFragment {
             final org.telegram.messenger.MessagesController controller =
                     org.telegram.messenger.MessagesController.getInstance(currentAccount);
             if (uid > 0) {
-                final org.telegram.tgnet.TLRPC.User user = controller.getUser(uid);
+                final org.telegram.tlgen.TLGen_User user = controller.getUser(uid);
                 if (user != null) {
                     return org.telegram.messenger.ContactsController.formatName(user.first_name, user.last_name);
                 }
             } else {
-                final org.telegram.tgnet.TLRPC.Chat chat = controller.getChat(-uid);
+                final org.telegram.tlgen.TLGen_Chat chat = controller.getChat(-uid);
                 if (chat != null) {
                     return chat.title;
                 }

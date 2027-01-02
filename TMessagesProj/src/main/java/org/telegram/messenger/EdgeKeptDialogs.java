@@ -1,6 +1,7 @@
 package org.telegram.messenger;
 
 import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.TLGen_Dialog;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -52,7 +53,7 @@ public class EdgeKeptDialogs {
         }
     }
 
-    public static void keep(int account, TLRPC.Dialog dialog, String name, boolean channel) {
+    public static void keep(int account, TLGen_Dialog dialog, String name, boolean channel) {
         if (dialog == null || dialog.id == 0 || !EdgeConfig.keepDialogs() || dialog.top_message <= 0) {
             return;
         }

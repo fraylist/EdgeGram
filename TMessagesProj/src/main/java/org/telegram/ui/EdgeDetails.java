@@ -20,6 +20,7 @@ import org.telegram.messenger.UserObject;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.Vector;
+import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
@@ -85,7 +86,7 @@ public class EdgeDetails {
         sb.append("ID: ").append(message.getId()).append('\n');
         sb.append("chat: ").append(dialogId).append('\n');
 
-        final TLRPC.User from = owner.from_id != null ? MessagesController.getInstance(account).getUser(MessageObject.getPeerId(owner.from_id)) : null;
+        final TLGen_User from = owner.from_id != null ? MessagesController.getInstance(account).getUser(MessageObject.getPeerId(owner.from_id)) : null;
         String senderLabel = "";
         long senderId = 0;
         String senderName = "";
@@ -166,7 +167,7 @@ public class EdgeDetails {
     }
 
     private static void loadReaders(BaseFragment fragment, int account, long dialogId, int mid, LinearLayout list) {
-        final TLRPC.TL_messages_getMessageReadParticipants req = new TLRPC.TL_messages_getMessageReadParticipants();
+        final TLMethod_messages_getMessageReadParticipants req = new TLMethod_messages_getMessageReadParticipants();
         req.peer = MessagesController.getInstance(account).getInputPeer(dialogId);
         req.msg_id = mid;
         if (req.peer == null) {
@@ -189,10 +190,10 @@ public class EdgeDetails {
                 list.addView(tv);
                 return;
             }
-            final ArrayList<TLRPC.TL_readParticipantDate> rows = new ArrayList<>();
+            final ArrayList<TLGen_ReadParticipantDate> rows = new ArrayList<>();
             for (Object o : ((Vector) response).objects) {
-                if (o instanceof TLRPC.TL_readParticipantDate) {
-                    rows.add((TLRPC.TL_readParticipantDate) o);
+                if (o instanceof TLGen_ReadParticipantDate) {
+                    rows.add((TLGen_ReadParticipantDate) o);
                 }
             }
             if (rows.isEmpty()) {
@@ -201,8 +202,8 @@ public class EdgeDetails {
                 list.addView(tv);
                 return;
             }
-            for (TLRPC.TL_readParticipantDate row : rows) {
-                final TLRPC.User user = MessagesController.getInstance(account).getUser(row.user_id);
+            for (TLGen_ReadParticipantDate row : rows) {
+                final TLGen_User user = MessagesController.getInstance(account).getUser(row.user_id);
                 String name = user != null ? ContactsController.formatName(user.first_name, user.last_name) : String.valueOf(row.user_id);
                 if (TextUtils.isEmpty(name)) {
                     name = String.valueOf(row.user_id);

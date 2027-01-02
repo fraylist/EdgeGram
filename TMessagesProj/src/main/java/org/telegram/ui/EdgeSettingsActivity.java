@@ -1081,12 +1081,12 @@ public class EdgeSettingsActivity extends UniversalFragment {
         try {
             final org.telegram.messenger.MessagesController mc = org.telegram.messenger.MessagesController.getInstance(currentAccount);
             if (did > 0) {
-                final org.telegram.tgnet.TLRPC.User user = mc.getUser(did);
+                final org.telegram.tlgen.TLGen_User user = mc.getUser(did);
                 if (user != null) {
                     return org.telegram.messenger.ContactsController.formatName(user.first_name, user.last_name);
                 }
             } else {
-                final org.telegram.tgnet.TLRPC.Chat chat = mc.getChat(-did);
+                final org.telegram.tlgen.TLGen_Chat chat = mc.getChat(-did);
                 if (chat != null) {
                     return chat.title;
                 }
@@ -1178,12 +1178,12 @@ public class EdgeSettingsActivity extends UniversalFragment {
                         }
                         String name = null;
                         if (did > 0) {
-                            final org.telegram.tgnet.TLRPC.User user = mc.getUser(did);
+                            final org.telegram.tlgen.TLGen_User user = mc.getUser(did);
                             if (user != null) {
                                 name = org.telegram.messenger.ContactsController.formatName(user.first_name, user.last_name);
                             }
                         } else {
-                            final org.telegram.tgnet.TLRPC.Chat chat = mc.getChat(-did);
+                            final org.telegram.tlgen.TLGen_Chat chat = mc.getChat(-did);
                             if (chat != null) {
                                 name = chat.title;
                             }
@@ -1577,11 +1577,11 @@ public class EdgeSettingsActivity extends UniversalFragment {
                 ghostQuery.isEmpty() ? t("All chats", "Все чаты") : ghostQuery));
         items.add(UItem.asShadow(t("Turn the switch on and in this chat you are not seen as having read its messages or as typing. Works even after you reply.",
                 "Включите переключатель — в этом чате вас не видят прочитавшим сообщения и не видят, что вы печатаете. Работает даже после ответа.")));
-        final ArrayList<org.telegram.tgnet.TLRPC.Dialog> dialogs =
+        final ArrayList<org.telegram.tlgen.TLGen_Dialog> dialogs =
                 org.telegram.messenger.MessagesController.getInstance(currentAccount).getAllDialogs();
         int shown = 0;
         for (int i = 0; i < dialogs.size() && shown < 100; i++) {
-            final org.telegram.tgnet.TLRPC.Dialog dialog = dialogs.get(i);
+            final org.telegram.tlgen.TLGen_Dialog dialog = dialogs.get(i);
             if (dialog == null || dialog.id == 0
                     || org.telegram.messenger.DialogObject.isEncryptedDialog(dialog.id)
                     || dialog.id > 1_000_000_000_000L) {
@@ -1609,11 +1609,11 @@ public class EdgeSettingsActivity extends UniversalFragment {
                 lockQuery.isEmpty() ? t("All chats", "Все чаты") : lockQuery));
         items.add(UItem.asShadow(t("Turn the switch on and the chat will ask for a fingerprint when opened. The lock resets when the app is locked.",
                 "Включите переключатель — чат будет спрашивать отпечаток при открытии. Блокировка сбрасывается при блокировке приложения.")));
-        final ArrayList<org.telegram.tgnet.TLRPC.Dialog> dialogs =
+        final ArrayList<org.telegram.tlgen.TLGen_Dialog> dialogs =
                 org.telegram.messenger.MessagesController.getInstance(currentAccount).getAllDialogs();
         int shown = 0;
         for (int i = 0; i < dialogs.size() && shown < 100; i++) {
-            final org.telegram.tgnet.TLRPC.Dialog dialog = dialogs.get(i);
+            final org.telegram.tlgen.TLGen_Dialog dialog = dialogs.get(i);
             if (dialog == null || dialog.id == 0
                     || org.telegram.messenger.DialogObject.isEncryptedDialog(dialog.id)
                     || dialog.id > 1_000_000_000_000L) {
@@ -1639,11 +1639,11 @@ public class EdgeSettingsActivity extends UniversalFragment {
                 noSaveQuery.isEmpty() ? t("All chats", "Все чаты") : noSaveQuery));
         items.add(UItem.asShadow(t("Turn the switch on and deleted messages are not kept in this chat: no mark, no counter, no diary entry.",
                 "Включите переключатель — удалёнки в этом чате не сохраняются: ни метки, ни счётчика, ни записи в дневнике.")));
-        final ArrayList<org.telegram.tgnet.TLRPC.Dialog> dialogs =
+        final ArrayList<org.telegram.tlgen.TLGen_Dialog> dialogs =
                 org.telegram.messenger.MessagesController.getInstance(currentAccount).getAllDialogs();
         int shown = 0;
         for (int i = 0; i < dialogs.size() && shown < 200; i++) {
-            final org.telegram.tgnet.TLRPC.Dialog dialog = dialogs.get(i);
+            final org.telegram.tlgen.TLGen_Dialog dialog = dialogs.get(i);
             if (dialog == null || dialog.id == 0
                     || org.telegram.messenger.DialogObject.isEncryptedDialog(dialog.id)
                     || dialog.id > 1_000_000_000_000L) {
@@ -1669,7 +1669,7 @@ public class EdgeSettingsActivity extends UniversalFragment {
         try {
             final org.telegram.messenger.MessagesController controller = org.telegram.messenger.MessagesController.getInstance(currentAccount);
             if (dialogId > 0) {
-                final org.telegram.tgnet.TLRPC.User user = controller.getUser(dialogId);
+                final org.telegram.tlgen.TLGen_User user = controller.getUser(dialogId);
                 if (user != null) {
                     final String name = org.telegram.messenger.ContactsController.formatName(user.first_name, user.last_name);
                     if (name != null && !name.isEmpty()) {
@@ -1677,7 +1677,7 @@ public class EdgeSettingsActivity extends UniversalFragment {
                     }
                 }
             } else {
-                final org.telegram.tgnet.TLRPC.Chat chat = controller.getChat(-dialogId);
+                final org.telegram.tlgen.TLGen_Chat chat = controller.getChat(-dialogId);
                 if (chat != null && chat.title != null && !chat.title.isEmpty()) {
                     return chat.title;
                 }
@@ -1696,7 +1696,7 @@ public class EdgeSettingsActivity extends UniversalFragment {
                 continue;
             }
             any = true;
-            final org.telegram.tgnet.TLRPC.User user = config.getCurrentUser();
+            final org.telegram.tlgen.TLGen_User user = config.getCurrentUser();
             final String name = user != null
                     ? org.telegram.messenger.ContactsController.formatName(user.first_name, user.last_name)
                     : t("Account", "Аккаунт") + " " + (a + 1);
@@ -1723,7 +1723,7 @@ public class EdgeSettingsActivity extends UniversalFragment {
             return t("Not selected", "Не выбран");
         }
         final org.telegram.messenger.UserConfig config = org.telegram.messenger.UserConfig.getInstance(decoy);
-        final org.telegram.tgnet.TLRPC.User user = config.getCurrentUser();
+        final org.telegram.tlgen.TLGen_User user = config.getCurrentUser();
         if (user == null) {
             return t("Not selected", "Не выбран");
         }
@@ -1920,7 +1920,7 @@ public class EdgeSettingsActivity extends UniversalFragment {
             if (!config.isClientActivated()) {
                 continue;
             }
-            final org.telegram.tgnet.TLRPC.User user = config.getCurrentUser();
+            final org.telegram.tlgen.TLGen_User user = config.getCurrentUser();
             accounts.add(a);
             names.add(user != null
                     ? org.telegram.messenger.ContactsController.formatName(user.first_name, user.last_name)
@@ -2021,7 +2021,7 @@ public class EdgeSettingsActivity extends UniversalFragment {
         if (item.id >= ID_GHOST_CHATS_BASE && item.id < ID_GHOST_CHATS_BASE + 100) {
             long dialogId = item.dialogId;
             if (dialogId == 0) {
-                final ArrayList<org.telegram.tgnet.TLRPC.Dialog> gcDialogs =
+                final ArrayList<org.telegram.tlgen.TLGen_Dialog> gcDialogs =
                         org.telegram.messenger.MessagesController.getInstance(currentAccount).getAllDialogs();
                 final int index = item.id - ID_GHOST_CHATS_BASE;
                 if (index >= 0 && index < gcDialogs.size()) {
@@ -2038,7 +2038,7 @@ public class EdgeSettingsActivity extends UniversalFragment {
         if (item.id >= ID_NO_SAVE_BASE && item.id < ID_SEARCH_RESULT_BASE) {
             long dialogId = item.dialogId;
             if (dialogId == 0) {
-                final ArrayList<org.telegram.tgnet.TLRPC.Dialog> nsDialogs =
+                final ArrayList<org.telegram.tlgen.TLGen_Dialog> nsDialogs =
                         org.telegram.messenger.MessagesController.getInstance(currentAccount).getAllDialogs();
                 final int index = item.id - ID_NO_SAVE_BASE;
                 if (index >= 0 && index < nsDialogs.size()) {
@@ -2053,7 +2053,7 @@ public class EdgeSettingsActivity extends UniversalFragment {
             return;
         }
         if (item.id >= ID_LOCK_BASE && item.id < ID_LOCK_BASE + 500) {
-            final ArrayList<org.telegram.tgnet.TLRPC.Dialog> dialogs =
+            final ArrayList<org.telegram.tlgen.TLGen_Dialog> dialogs =
                     org.telegram.messenger.MessagesController.getInstance(currentAccount).getAllDialogs();
             final int index = item.id - ID_LOCK_BASE;
             if (index >= 0 && index < dialogs.size()) {

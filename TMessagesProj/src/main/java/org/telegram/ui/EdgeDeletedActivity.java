@@ -23,7 +23,8 @@ import org.telegram.messenger.EdgeStore;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.Utilities;
-import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.TLGen_Chat;
+import org.telegram.tlgen.TLGen_User;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.UItem;
@@ -330,12 +331,12 @@ public class EdgeDeletedActivity extends UniversalFragment {
         try {
             final MessagesController mc = MessagesController.getInstance(currentAccount);
             if (did > 0) {
-                final TLRPC.User user = mc.getUser(did);
+                final TLGen_User user = mc.getUser(did);
                 if (user != null) {
                     name = ContactsController.formatName(user.first_name, user.last_name);
                 }
             } else {
-                final TLRPC.Chat chat = mc.getChat(-did);
+                final TLGen_Chat chat = mc.getChat(-did);
                 if (chat != null) {
                     name = chat.title;
                 }

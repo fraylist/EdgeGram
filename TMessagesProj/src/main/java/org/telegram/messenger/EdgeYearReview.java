@@ -2,7 +2,8 @@ package org.telegram.messenger;
 
 import android.text.TextUtils;
 
-import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.TLGen_Chat;
+import org.telegram.tlgen.TLGen_User;
 import org.telegram.SQLite.SQLiteCursor;
 import org.telegram.SQLite.SQLiteDatabase;
 
@@ -182,12 +183,12 @@ public class EdgeYearReview {
         try {
             final MessagesController controller = MessagesController.getInstance(account);
             if (uid > 0) {
-                final TLRPC.User user = controller.getUser(uid);
+                final TLGen_User user = controller.getUser(uid);
                 if (user != null) {
                     return ContactsController.formatName(user.first_name, user.last_name);
                 }
             } else {
-                final TLRPC.Chat chat = controller.getChat(-uid);
+                final TLGen_Chat chat = controller.getChat(-uid);
                 if (chat != null) {
                     return chat.title;
                 }

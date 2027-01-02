@@ -5,7 +5,8 @@ import android.graphics.drawable.Drawable;
 
 import androidx.core.content.ContextCompat;
 
-import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.TLGen_Chat;
+import org.telegram.tlgen.TLGen_User;
 
 /** Local EdgeGram badges: shown only inside this client, never on the Telegram servers. */
 public class EdgeBadges {
@@ -23,12 +24,12 @@ public class EdgeBadges {
         try {
             final MessagesController controller = MessagesController.getInstance(account);
             if (dialogId < 0) {
-                final TLRPC.Chat chat = controller.getChat(-dialogId);
+                final TLGen_Chat chat = controller.getChat(-dialogId);
                 if (chat != null && chat.username != null && CHANNEL_USERNAME.equalsIgnoreCase(chat.username)) {
                     return EdgeConfig.tr("Official EdgeGram channel", "Официальный канал EdgeGram");
                 }
             } else {
-                final TLRPC.User user = controller.getUser(dialogId);
+                final TLGen_User user = controller.getUser(dialogId);
                 if (user != null && user.username != null && AUTHOR_USERNAME.equalsIgnoreCase(user.username)) {
                     return EdgeConfig.tr("EdgeGram author", "Автор EdgeGram");
                 }
